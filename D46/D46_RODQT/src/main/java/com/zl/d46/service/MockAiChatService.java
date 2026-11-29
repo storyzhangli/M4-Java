@@ -2,6 +2,7 @@ package com.zl.d46.service;
 
 import com.zl.d46.config.AiConstants;
 import com.zl.d46.dto.ChatReplyResponse;
+import com.zl.d46.tool.ToolTurnRequest;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
@@ -179,6 +180,19 @@ public class MockAiChatService implements AiChatService {
     private String buildThinkingPlainContent(String message) {
         return AiConstants.MOCK_REPLY_MARKER + " 当前为离线模拟思考模式（AI_MODE=mock），"
                 + "推理过程与最终答案已分离。最终回答针对问题：「" + message + "」。";
+    }
+
+    /**
+     * D46：带工具的模拟同步调用——显式「不选工具」语义。
+     *
+     * <p><b>能力边界声明（§3.6）</b>：mock 无模型决策，本覆写只证明「带工具声明的调用在 mock 下
+     * 不产生任何工具执行副作用、结果与无工具链路恒等」；「模型真实选择工具」属 L5 在线断言
+     * （NOT RUN），禁止以本方法通过冒充工具链已被验证。</p>
+     */
+    @Override
+    public AiChatResult chatWithTools(ChatInvocation invocation, ThinkingSettings settings,
+                                      ToolTurnRequest request) {
+        return chat(invocation, settings);
     }
 
     /**

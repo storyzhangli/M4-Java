@@ -13,15 +13,20 @@ import com.zl.d46.service.AiChatService;
 import com.zl.d46.service.ChatInvocation;
 import com.zl.d46.service.StreamChunk;
 import com.zl.d46.service.ThinkingSettings;
+import com.zl.d46.tool.ToolContextKeys;
+import com.zl.d46.tool.ToolExecutionService;
+import com.zl.d46.tool.ToolTurnRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -79,19 +84,27 @@ public class RemoteAiChatService implements AiChatService {
      */
     private final String reasonerModel;
 
+    /**
+     * D46 工具执行服务（ObjectProvider 软依赖：mock 装配态无该 Bean 时工具链显式降级为
+     * 无工具旧行为，不阻断既有启动路径；真实态由 {@code @Component} 装配）。
+     */
+    private final ObjectProvider<ToolExecutionService> toolExecutionServiceProvider;
+
     public RemoteAiChatService(
             ChatModel chatModel,
             AiProperties aiProperties,
             ChatModelPort chatModelPort,
             ModelResilienceSupport resilienceSupport,
             ModelCallRecorder recorder,
-            @Value("${app.ai.thinking.reasoner-model:deepseek-reasoner}") String reasonerModel) {
+            @Value("${app.ai.thinking.reasoner-model:deepseek-reasoner}") String reasonerModel,
+            ObjectProvider<ToolExecutionService> toolExecutionServiceProvider) {
         this.chatModel = chatModel;
         this.aiProperties = aiProperties;
         this.chatModelPort = chatModelPort;
         this.resilienceSupport = resilienceSupport;
         this.recorder = recorder;
         this.reasonerModel = reasonerModel;
+        this.toolExecutionServiceProvider = toolExecutionServiceProvider;
     }
 
     @Override
@@ -230,6 +243,64 @@ public class RemoteAiChatService implements AiChatService {
         Prompt prompt = new Prompt(List.of(new UserMessage(message)), buildModelOptions(effectiveModel));
         log.info("流式调用，thinkingEnabled={}，model={}", settings.enabled(), effectiveModel);
         return toTypedStream(prompt, effectiveModel);
+    }
+
+    /**
+     * D46：带工具声明的真实调用（应用侧工具循环，R-G3 支点 {@code internalToolExecutionEnabled=false}）。
+     *
+     * <p>流程：装配声明 → 模型返回 toolCalls → 逐个经 {@link ToolExecutionService#execute}
+     * 走校验/剥离/deadline/审计全链 → ToolResponseMessage 回注 → 再调用收敛最终文本。
+     * 本路径仅 {@code app.ai.mode=deepseek} 真实装配可达；mock 态由
+     * {@code MockAiChatService.chatWithTools} 显式不选工具（平凡真，L5 另论）。</p>
+     */
+    @Override
+    public AiChatResult chatWithTools(ChatInvocation invocation, ThinkingSettings settings,
+                                      ToolTurnRequest request) {
+        validateCredential();
+        String effectiveModel = effectiveModel(settings);
+        ToolExecutionService executionService = toolExecutionServiceProvider.getIfAvailable();
+        if (executionService == null) {
+            log.info("工具执行服务未装配，chatWithTools 显式降级为无工具路径（非静默：本行 INFO 即声明）");
+            return chat(invocation, settings);
+        }
+        ChatOptions options = chatModelPort.requestToolOptions(
+                effectiveModel, request.callbacks(), request.contextValues());
+        List<Message> messages = buildMessages(invocation);
+        int executedCalls = 0;
+        ChatResponse response;
+        AssistantMessage output;
+        while (true) {
+            response = observeBlocking(effectiveModel, new Prompt(messages, options));
+            output = response.getResult() == null ? null : response.getResult().getOutput();
+            if (output == null || !output.hasToolCalls()) {
+                break;
+            }
+            List<ToolResponseMessage.ToolResponse> results = new ArrayList<>();
+            Object traceIdValue = request.contextValues().get(ToolContextKeys.TOOL_CTX_TRACE_ID);
+            for (AssistantMessage.ToolCall call : output.getToolCalls()) {
+                if (executedCalls >= ToolExecutionService.MAX_TOOL_CALLS_PER_TURN) {
+                    log.warn("RESOURCE_GUARD 本回合工具调用已达 {}，拒绝执行后续调用 tool={}",
+                            ToolExecutionService.MAX_TOOL_CALLS_PER_TURN, call.name());
+                    results.add(new ToolResponseMessage.ToolResponse(call.id(), "function",
+                            "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\"}"));
+                    continue;
+                }
+                ToolExecutionService.ToolInvocationResult result = executionService.execute(
+                        call.name(), call.arguments(), request.contextValues(),
+                        String.valueOf(traceIdValue), executedCalls);
+                executedCalls++;
+                results.add(new ToolResponseMessage.ToolResponse(call.id(), "function",
+                        result.payloadJson()));
+            }
+            messages.add(output);
+            messages.add(ToolResponseMessage.builder().responses(results).build());
+        }
+        String content = output == null ? null : output.getText();
+        String reasoning = output == null ? null : chatModelPort.reasoningContent(output);
+        log.info("带工具调用完成，model={}，工具执行次数={}，answerLength={}",
+                effectiveModel, executedCalls, content == null ? 0 : content.length());
+        return new AiChatResult(AiConstants.MODE_DEEPSEEK, effectiveModel, false,
+                settings.enabled(), content, reasoning);
     }
 
     /**

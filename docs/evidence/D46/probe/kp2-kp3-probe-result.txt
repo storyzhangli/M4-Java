@@ -1,0 +1,17 @@
+PASS A1.byte-equality :: ToolDefinition.inputSchema() 与 D45 原文逐字节相等=true
+PASS A2.reflect-call :: "CALLED serial=CNC-A1 model=VM-9 ctxKeys=[TOOL_CTX_PROBE]"
+FAIL B1.anno-provider :: 注解式路径不可用（混配实证，H9 编程式为唯一准入）:: java.lang.NoClassDefFoundError: com/github/victools/jsonschema/generator/AnnotationHelper <- java.lang.ClassNotFoundException: com.github.victools.jsonschema.generator.AnnotationHelper
+PASS C0.meta.get_device_status :: meta 错误数=0 []
+PASS C0.meta.search_fault_manual :: meta 错误数=0 []
+PASS C0.meta.query_maintenance_ticket :: meta 错误数=0 []
+PASS C0.meta.query_spare_part :: meta 错误数=0 []
+PASS C1.valid :: 合法最小载荷 errors=[]
+PASS C2.pattern :: 含空格/非法字符被拒
+PASS C3.short :: 长度<4 被拒
+PASS C4.long :: 长度>64 被拒
+PASS C5.extra :: 越权字段被 additionalProperties:false 拒
+PASS C6.type :: 非字符串被拒
+PASS C7.missing :: required 缺失被拒
+PASS C8.no-identity-field :: 五禁字段扫描=0（H2）
+PASS D1.audit-meta :: TOOL_CALL audit schema meta errors=0
+RESULT checks=16 pass=15 fail=1

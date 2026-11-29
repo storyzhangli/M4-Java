@@ -1,0 +1,20 @@
+=== D46 P0 §1.2 复核 2026-11-29 11:20:07 ===
+[git] HEAD: 33ab7dde5d6f7b02da79ae6d5ed29f21945f56c9
+[git] log:
+  33ab7dd D46 项目 proj-文档 按照目录归档
+  b0ffe3a D46 项目基础骨架
+  b5e5711 D46 知识笔记
+  922f542 D45 知识笔记
+  a1a41a0 D45 项目迭代
+  1575f0a D45 项目基础骨架
+  7c6e8c2 M4-Java Tool Calling（Day 45–Day 54）: gitignore
+[git] status --porcelain 行数: 0
+[files] main Java: 352
+[files] test Java: 2
+[files] test Java 类名: PromptTemplateControllerGuardTest,OneVectorIndexControllerGuardTest
+[files] tool 包: access adapter common config controller conversation device document dto history hybrid knowledge logging observability one prompt rag resilience service
+[files] *Tool*.java 全仓: 0
+[api] @*Mapping 端点: 57
+[dep] 源码/配置 victools 引用: 0
+[mig] 残留 d45/D45 标识符行: 0
+[mig] 资源文件 d45 残留: 0

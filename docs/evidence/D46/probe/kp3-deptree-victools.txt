@@ -1,0 +1,15 @@
+[INFO] |  \- com.github.victools:jsonschema-generator:jar:4.31.1:compile
+[INFO] |  |  |  +- (com.github.victools:jsonschema-generator:jar:4.38.0:runtime - omitted for conflict with 4.31.1)
+[INFO] |  |  |  +- com.github.victools:jsonschema-module-jackson:jar:4.38.0:compile (scope not updated to compile)
+[INFO] |  |  |  \- com.github.victools:jsonschema-module-swagger-2:jar:4.38.0:compile (scope not updated to compile)
+[INFO] |  |  |  +- (org.springframework.ai:spring-ai-model:jar:1.1.8:compile - version managed from 1.1.8; omitted for duplicate)
+[INFO] |  |  +- org.springframework.ai:spring-ai-model:jar:1.1.8:compile (version managed from 1.1.8)
+[INFO] |  |  |  +- (com.github.victools:jsonschema-generator:jar:4.38.0:compile - omitted for conflict with 4.31.1)
+[INFO] |  |  |  +- (com.github.victools:jsonschema-module-jackson:jar:4.38.0:compile - omitted for duplicate)
+[INFO] |  |  |  +- (com.github.victools:jsonschema-module-swagger-2:jar:4.38.0:compile - omitted for duplicate)
+[INFO] |  |  |  +- (org.springframework.ai:spring-ai-model:jar:1.1.8:compile - version managed from 1.1.8; omitted for duplicate)
+[INFO] |  |  |  |  \- com.networknt:json-schema-validator:jar:2.0.0:compile
+[INFO] |  |  |  +- (com.github.victools:jsonschema-module-swagger-2:jar:4.38.0:compile - omitted for duplicate)
+[INFO] |  |  |  \- (com.github.victools:jsonschema-generator:jar:4.38.0:compile - omitted for conflict with 4.31.1)
+[INFO] |     +- (org.springframework.ai:spring-ai-model:jar:1.1.8:compile - version managed from 1.1.8; omitted for duplicate)
+[INFO] |  |  |  \- (org.springframework.ai:spring-ai-model:jar:1.1.8:compile - version managed from 1.1.8; omitted for duplicate)

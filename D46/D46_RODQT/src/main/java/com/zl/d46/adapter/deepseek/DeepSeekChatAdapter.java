@@ -5,8 +5,12 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.deepseek.DeepSeekAssistantMessage;
 import org.springframework.ai.deepseek.DeepSeekChatOptions;
+import org.springframework.ai.tool.ToolCallback;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
 
 /**
  * DeepSeek 的 {@link ChatModelPort} 实现。
@@ -25,6 +29,26 @@ public class DeepSeekChatAdapter implements ChatModelPort {
     @Override
     public ChatOptions requestOptions(String model) {
         return DeepSeekChatOptions.builder().model(model).build();
+    }
+
+    /**
+     * D46：带工具声明的请求选项（javap 实证 builder 的
+     * {@code toolCallbacks/toolContext/internalToolExecutionEnabled} 均 public）。
+     *
+     * <p><b>{@code internalToolExecutionEnabled(false)} 为不可让渡项</b>（D45 R-G3/H2 技术支点）：
+     * 框架只把 tool_calls 交回应用端，工具执行/权限裁决/审计全部归 {@code ToolExecutionService}。
+     * toolCallbacks/toolContext 原样透传，本适配层不做任何执行。</p>
+     */
+    @Override
+    public ChatOptions requestToolOptions(String model,
+                                          List<ToolCallback> toolCallbacks,
+                                          Map<String, Object> toolContext) {
+        return DeepSeekChatOptions.builder()
+                .model(model)
+                .toolCallbacks(toolCallbacks)
+                .toolContext(toolContext)
+                .internalToolExecutionEnabled(false)
+                .build();
     }
 
     /**

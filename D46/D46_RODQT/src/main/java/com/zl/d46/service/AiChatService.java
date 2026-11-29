@@ -1,6 +1,7 @@
 package com.zl.d46.service;
 
 import com.zl.d46.dto.ChatReplyResponse;
+import com.zl.d46.tool.ToolTurnRequest;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
@@ -108,5 +109,27 @@ public interface AiChatService {
      */
     default Flux<StreamChunk> streamChat(String message, ThinkingSettings settings) {
         return streamChat(new ChatInvocation(null, message, List.of()), settings);
+    }
+
+    /**
+     * D46（H1 向后兼容范式延续）：带工具声明的同步聊天。
+     *
+     * <p>默认实现退化为无工具旧行为（不声明、不执行、零副作用），保证既有实现类
+     * （含测试桩）零改造；Mock 实现覆写为「显式不选工具」语义，Remote 实现覆写为
+     * 应用侧手动工具循环（{@code internalToolExecutionEnabled=false} 边界下的真实链）。</p>
+     *
+     * <p><b>能力边界声明（§3.6 mock 诚实纪律）</b>：mock 态「模型未选工具」为平凡真，
+     * 本方法在 mock 下仅证明应用侧无副作用；「真实模型能选对工具」属 L5，NOT RUN，
+     * 须 O3 授权，禁以本方法的 mock 通过冒充。</p>
+     *
+     * @param invocation 系统提示词、历史与当前用户消息
+     * @param settings   服务端裁决后的思考设置
+     * @param request    工具回合装配（回调列表 + 受控上下文，禁业务集合裸入）
+     * @return 结构化聊天结果
+     */
+    default AiChatResult chatWithTools(ChatInvocation invocation,
+                                       ThinkingSettings settings,
+                                       ToolTurnRequest request) {
+        return chat(invocation, settings);
     }
 }

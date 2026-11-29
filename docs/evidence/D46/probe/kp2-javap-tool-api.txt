@@ -1,0 +1,75 @@
+=== javap 实证 2026-11-29 11:20 jar: D:\SoftwareInstall\Apache\repository\org\springframework\ai\spring-ai-model\1.1.8\spring-ai-model-1.1.8.jar ===
+
+--- org.springframework.ai.tool.definition.DefaultToolDefinition$Builder ---
+Compiled from "DefaultToolDefinition.java"
+public final class org.springframework.ai.tool.definition.DefaultToolDefinition$Builder {
+  public org.springframework.ai.tool.definition.DefaultToolDefinition$Builder name(java.lang.String);
+  public org.springframework.ai.tool.definition.DefaultToolDefinition$Builder description(java.lang.String);
+  public org.springframework.ai.tool.definition.DefaultToolDefinition$Builder inputSchema(java.lang.String);
+  public org.springframework.ai.tool.definition.ToolDefinition build();
+}
+
+--- org.springframework.ai.tool.method.MethodToolCallback$Builder ---
+Compiled from "MethodToolCallback.java"
+public final class org.springframework.ai.tool.method.MethodToolCallback$Builder {
+  public org.springframework.ai.tool.method.MethodToolCallback$Builder toolDefinition(org.springframework.ai.tool.definition.ToolDefinition);
+  public org.springframework.ai.tool.method.MethodToolCallback$Builder toolMetadata(org.springframework.ai.tool.metadata.ToolMetadata);
+  public org.springframework.ai.tool.method.MethodToolCallback$Builder toolMethod(java.lang.reflect.Method);
+  public org.springframework.ai.tool.method.MethodToolCallback$Builder toolObject(java.lang.Object);
+  public org.springframework.ai.tool.method.MethodToolCallback$Builder toolCallResultConverter(org.springframework.ai.tool.execution.ToolCallResultConverter);
+  public org.springframework.ai.tool.method.MethodToolCallback build();
+}
+
+--- org.springframework.ai.tool.function.FunctionToolCallback$Builder ---
+Compiled from "FunctionToolCallback.java"
+public final class org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> {
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> description(java.lang.String);
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> inputSchema(java.lang.String);
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> inputType(java.lang.reflect.Type);
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> inputType(org.springframework.core.ParameterizedTypeReference<?>);
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> toolMetadata(org.springframework.ai.tool.metadata.ToolMetadata);
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> toolCallResultConverter(org.springframework.ai.tool.execution.ToolCallResultConverter);
+  public org.springframework.ai.tool.function.FunctionToolCallback<I, O> build();
+}
+
+--- org.springframework.ai.model.tool.ToolCallingChatOptions ---
+Compiled from "ToolCallingChatOptions.java"
+public interface org.springframework.ai.model.tool.ToolCallingChatOptions extends org.springframework.ai.chat.prompt.ChatOptions {
+  public static final boolean DEFAULT_TOOL_EXECUTION_ENABLED;
+  public abstract java.util.List<org.springframework.ai.tool.ToolCallback> getToolCallbacks();
+  public abstract void setToolCallbacks(java.util.List<org.springframework.ai.tool.ToolCallback>);
+  public abstract java.util.Set<java.lang.String> getToolNames();
+  public abstract void setToolNames(java.util.Set<java.lang.String>);
+  public abstract java.lang.Boolean getInternalToolExecutionEnabled();
+  public abstract void setInternalToolExecutionEnabled(java.lang.Boolean);
+  public abstract java.util.Map<java.lang.String, java.lang.Object> getToolContext();
+  public abstract void setToolContext(java.util.Map<java.lang.String, java.lang.Object>);
+  public static org.springframework.ai.model.tool.ToolCallingChatOptions$Builder builder();
+  public static boolean isInternalToolExecutionEnabled(org.springframework.ai.chat.prompt.ChatOptions);
+  public static java.util.Set<java.lang.String> mergeToolNames(java.util.Set<java.lang.String>, java.util.Set<java.lang.String>);
+  public static java.util.List<org.springframework.ai.tool.ToolCallback> mergeToolCallbacks(java.util.List<org.springframework.ai.tool.ToolCallback>, java.util.List<org.springframework.ai.tool.ToolCallback>);
+  public static java.util.Map<java.lang.String, java.lang.Object> mergeToolContext(java.util.Map<java.lang.String, java.lang.Object>, java.util.Map<java.lang.String, java.lang.Object>);
+  public static void validateToolCallbacks(java.util.List<org.springframework.ai.tool.ToolCallback>);
+}
+
+--- org.springframework.ai.tool.ToolContext ---
+����: �Ҳ�����: org.springframework.ai.tool.ToolContext
+
+--- org.springframework.ai.tool.ToolCallback ---
+Compiled from "ToolCallback.java"
+public interface org.springframework.ai.tool.ToolCallback {
+  public static final org.slf4j.Logger logger;
+  public abstract org.springframework.ai.tool.definition.ToolDefinition getToolDefinition();
+  public default org.springframework.ai.tool.metadata.ToolMetadata getToolMetadata();
+  public abstract java.lang.String call(java.lang.String);
+  public default java.lang.String call(java.lang.String, org.springframework.ai.chat.model.ToolContext);
+}
+
+--- org.springframework.ai.tool.definition.ToolDefinition ---
+Compiled from "ToolDefinition.java"
+public interface org.springframework.ai.tool.definition.ToolDefinition {
+  public abstract java.lang.String name();
+  public abstract java.lang.String description();
+  public abstract java.lang.String inputSchema();
+  public static org.springframework.ai.tool.definition.DefaultToolDefinition$Builder builder();
+}

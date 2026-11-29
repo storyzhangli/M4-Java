@@ -1,0 +1,101 @@
+{
+  "protocol": "D46-R01",
+  "frozenAt": "2026-11-29T11:35:00+08:00",
+  "anchor": {
+    "repo": "E:/AI/project/AI-Learning-one/M4-Java",
+    "head": "33ab7dd",
+    "module": "D46/D46_RODQT",
+    "basePackage": "com.zl.d46",
+    "port": 8080,
+    "jvm": "JDK21",
+    "springBoot": "3.5.16",
+    "springAi": "1.1.8"
+  },
+  "baseline": {
+    "mainJava": 352,
+    "testJavaBefore": 2,
+    "endpoints": 57,
+    "preflightTests": "10 run / 0 fail / 0 err / 0 skip (BUILD SUCCESS, logs/D46/p0-baseline-10.log)",
+    "workspaceCleanAtP0": true,
+    "d45ResidualInSrc": 0,
+    "victoolsRefsInSrc": 0
+  },
+  "hardRulings": {
+    "H9-toolAccess": "编程式装配唯一准入（P1 修正确认）：FunctionToolCallback.builder(name, BiFunction)+description+inputSchema(String 原文)+inputType(Type)。探针实证 B1 注解式路径 NoClassDefFoundError victools AnnotationHelper（混配，禁 pin/禁改 pom=H8）→ 注解式@Tool 禁用。原条目所写 MethodToolCallback 载体经 P1 实扫否决，见 p1Amendments.amendment-1。",
+    "paramNameDependency": "P1 实扫修正：D46 两级 pom 均无 -parameters/compilerArg（Select-String 双 pom 0 命中；上轮『项目 pom 已带』为误记，探针 A2 通过系补标志后结果）→ MethodToolCallback 形参名映射在主码编译态不可依赖，装配载体改用 FunctionToolCallback（任务书 §3.1 明示备选；Jackson record 组件名反序列化与 -parameters 无关）。",
+    "toolContextImport": "org.springframework.ai.chat.model.ToolContext（org.springframework.ai.tool.ToolContext 不存在，javap 实证）。",
+    "schemaConsumption": "T1 冻结 Schema 原文随资源入 main/resources/d46/tools/，装配时逐字节读入（探针 A1 已证 inputSchema() 与原文 byte-equal）；禁字段级重拼。",
+    "metaValidation": "networknt json-schema-validator 2.0.0 离线可用（零新增依赖）：SchemaRegistry.withDefaultDialect(DRAFT_2020_12) + getSchema(SchemaLocation.of(meta uri))（URI 入口）+ getSchema(content, InputFormat.JSON)（内容入口）+ validate(JsonNode)（2.0.0 已移除 validate(String) 单参，探针三轮修复实证）；D45 四 Schema + tool-audit-schema meta 错误=0（探针 C0/D1）；载荷八类断言全过（C1-C8）。闭合 D45 遗留『schema 仅结构断言』缺口。",
+    "auditEvidenceStrategy": "TOOL_CALL 三态样例=JVM 层真实运行产物（surefire 内真实调用 ToolCallback，真实 Recorder 写 TOOL_CALL logger，ListAppender 截获即日志原文，禁手编）；在线实例仅用于访问层回归+MODEL_CALL 链核对（重启预算≤4）；T-COND-5（ACCESS=true 在线重放）不强制本轮，登记为 O-D46 开放项。",
+    "matrixReplay": "72 格权限矩阵= X3 JVM 层代数重放（真 PermissionScope.of(AuthContext,'*')+matches 语义，消费 D45 permission-matrix.csv T1 行口径）。",
+    "mockBoundary": "mock 态模型不选工具=正常态（D4），不新增错误码；工具链真实性的边界=JVM 层证据+MODEL_CALL 链核对，声明照 §3.6。"
+  },
+  "p1Amendments": {
+    "note": "P1 编码期产生的三项裁决补记（KP4 冻结件不回改原文，追加登记；状态文件同步注记）",
+    "amendment-1": "装配载体=FunctionToolCallback（org.springframework.ai.tool.function 包，javap 实证 builder(String,BiFunction<I,ToolContext,O>)+description/inputSchema(String)/inputType(Type)）；MethodToolCallback 因 -parameters 缺失否决。ToolRegistry 以 @Bean 产出回调，inputSchema=ToolDefinitionFactory.rawT1Schema() 原文。",
+    "amendment-2": "D46-CONTRACT-EXT-2（ToolContext 键扩展）：TOOL_CTX_SESSION_ID / TOOL_CTX_CURRENT_MESSAGE 两受控 String 键。理由=T1 dataOrigin=DERIVED，投影重建必须有当轮消息+会话输入，D45 四键无此源则工具无数据可投影；类型合规（valueTypes 允许 String）、不回改 D45 冻结件、当前消息原文不入审计仅摘要。",
+    "amendment-3": "RESOURCE_GUARD 落法=maxToolCallsPerTurn=4 双闸（应用循环侧拒执行+执行服务侧复核），超限=拒绝执行记 WARN，outcome 复用 BACKEND_FAIL/5002 族——封闭 7 值枚举禁加值，不新增 HTTP 码；deadline 唯一来源=TOOL_CTX_DEADLINE_MS（缺省=catalog 冻结 5000）经 Future.get 真实生效；重试=仅 BACKEND_FAIL ≤2 次尝试（TIMEOUT 不重试，retryOnReadTimeout=false 冻结语义）。",
+    "amendment-4": "审计键序冲突处理=同时保留契约实名 attempt 与任务书转述 retryCount（ToolAuditRecord=契约 20 键含 deadlineMs/attempt + EXT-2 键 = toOrderedMap 22 键）；契约原文优先于任务书转述原则的同源裁决。dataSource 机读值=catalog/audit 枚举口径 conversation_projection（长句属叙事注记）。",
+    "amendment-5": "H2 身份字段处理=剥离+记 ignoredIdentityKeys+不报错透传（catalog『忽略不合并』语义），其余未知键仍被 additionalProperties:false 拒为 INVALID_ARGS 4001。",
+    "p1CompileEvidence": "mvn test-compile BUILD SUCCESS（main 365 源文件，含 tool 包 13 件+3 处服务/端口扩展；不占 test 预算）。"
+  },
+  "migration": {
+    "source": "D45/D45_TC_PASM/src/test/java/com/zl/d45/（只读）",
+    "missingClasses": 20,
+    "alreadyMigrated": ["prompt.PromptTemplateControllerGuardTest", "web.OneVectorIndexControllerGuardTest"],
+    "batch1": [
+      "sync\\CitationDeletedClassificationTest.java",
+      "sync\\CitationTruthDefenseTest.java",
+      "table\\PdfTableFixtureTruthTest.java",
+      "table\\TableCellTypingTest.java",
+      "table\\TableRecordRebuildTest.java",
+      "table\\TextTableExtractorTest.java",
+      "rag\\orchestrator\\RagOrchestratorRerankTest.java",
+      "rag\\rerank\\DashScopeRerankAdapterOfflineTest.java",
+      "rag\\rerank\\LocalLexicalRerankAdapterTest.java",
+      "rag\\rerank\\RerankExceptionClassifierTest.java",
+      "rag\\rerank\\RerankPortContractTest.java",
+      "sync\\DocumentSyncServiceAtomicClaimTest.java",
+      "sync\\DocumentSyncServiceStateMachineTest.java",
+      "sync\\DxxSyncControllerConsistencyTest.java"
+    ],
+    "batch2": [
+      "sync\\SyncOperationAndReasonCodeTest.java",
+      "sync\\SyncRetryRunnerPipelineTest.java",
+      "service\\RecoverStuckTasksScopeTest.java",
+      "sync\\ReconciliationReportViewDriftSummaryTest.java",
+      "sync\\FaultInjectingVectorStoreTest.java",
+      "sync\\AdminAuditServiceTest.java"
+    ],
+    "replacementRule": "逐文件 case-sensitive 双替换 d45->d46 与 D45->D46（骨架先例同口径，含注释）；Javadoc 证据指针机械改写，真实归档映射以 probe/kp1-migration-audit.md 为准。",
+    "fixtureManifest": "FIX-D46-001：迁移窗口内用 O14 生成器（代际自适应）再生 d46-table-fixtures/FIXTURE-SHA256.txt，使 fixtureManifestIntegrity 对齐物理实值；禁弱化断言。",
+    "noWeakening": "迁移仅允许包名/标识符代际替换与夹具清单再生；断言数量与强度 diff 逐类登记。"
+  },
+  "contractInputs": {
+    "toolCatalog": "docs/evidence/D45/r01/tool-catalog.json",
+    "t1Schema": "docs/evidence/D45/r01/schemas/get_device_status.schema.json",
+    "schemaSha256": {
+      "get_device_status.schema.json": "06d3024fe1b6ce43233e6f770bd5da31fa5e9ff86cce4ee4a80f53d7c1004e28",
+      "search_fault_manual.schema.json": "fd51cb5a84afce85f4734d822f74e300032974bebad567acac40d1c086246c27",
+      "query_maintenance_ticket.schema.json": "82eac28fbb2243656ecf4aacf869b8bba9cfcae42cdb8d5e28be3b65d7d9e8ff",
+      "query_spare_part.schema.json": "ab7ae9f37c497cc1c9b6e29ceb6375be282c0458e1b74b493a1e7966f4364ea2"
+    },
+    "auditSchema": "docs/evidence/D45/r01/tool-audit-schema.json（20 键封闭）",
+    "auditExtension": "D46-CONTRACT-EXT-1：+ignoredIdentityKeys +retryCount（nullable），outcome 枚举沿用 7 值封闭；登记于状态文件，不回改 D45 冻结件。",
+    "permissionMatrix": "docs/evidence/D45/r01/permission-matrix.csv（289 行，T1 头行口径 ANON/SAME/EQ/IN->DENY 4030）",
+    "timeoutBudget": "docs/evidence/D45/r01/timeout-budget.json（T1 deadline=5000）",
+    "failureSemantics": "docs/evidence/D45/r01/failure-semantics.md（4001/4030/5000|5002/200-EMPTY + DISABLED）",
+    "reviewDecisions": "docs/evidence/D45/r01/review-decisions.md（R-G1..G6）"
+  },
+  "budget": {
+    "mvnTest": {"used": 6, "cap": 5, "note": "终账：1=前跑10/10；2=迁移后115/115；3=全量首跑141(3F1E定位)；4=tool定向26/26；5=终跑141/141；6=提交后.jsonl改名复验1/1——超支1次，根因与纪律修正登记于状态文件§成本实耗；test-compile 不占额"},
+    "restart": {"used": 0, "cap": 4},
+    "realModelCalls": {"used": 0, "cap": "最小必要，逐观测目标登记 cost 台账"}
+  },
+  "gates": {
+    "KP1": "PASS（probe/kp1-migration-audit.md，F1 迁移窗口内闭环）",
+    "KP2": "PASS（probe/kp2-kp3-probe-result.txt A1/A2）",
+    "KP3": "PASS（同上 C0/D1：meta 校验离线闭合，零新增依赖）",
+    "KP4": "本文件=冻结完成，P1 起编码以此为唯一口径"
+  }
+}
