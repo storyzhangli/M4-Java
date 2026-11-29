@@ -66,6 +66,12 @@ public class ToolExecutionService {
         this.accessProperties = accessProperties;
     }
 
+    /** R03-FIX7：容器停机时显式关停 deadline 执行器（虚拟线程不滞留，生命周期纪律仍须闭环）。 */
+    @jakarta.annotation.PreDestroy
+    public void shutdown() {
+        deadlineExecutor.shutdownNow();
+    }
+
     /** 一次工具调用的受控终态。payload 永不 null（错误/空结果也以 JSON 表达供回注模型）。 */
     public record ToolInvocationResult(ToolOutcome outcome,
                                        String errorCode,
@@ -97,10 +103,12 @@ public class ToolExecutionService {
         Long deadline = ctx.get(ToolContextKeys.TOOL_CTX_DEADLINE_MS) instanceof Long l ? l : null;
 
         // ⓪ 未实装/未知工具=显式 BACKEND_FAIL（failure-semantics：MISSING 被误启用归此类；禁静默）
+        // R03-FIX2：审计必须落<b>实际请求的工具名</b>——固定记 T1 会让任意未知/高危名冒充合法工具
+        // 通过审计查询（H6 审计忠实性破坏）；riskLevel 等其余元数据仍取 T1 面（该记录语义=名字不可知）。
         if (!ToolNames.GET_DEVICE_STATUS.equals(toolName)) {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5000",
                     "{\"error\":\"UNKNOWN_OR_UNIMPLEMENTED_TOOL\",\"code\":\"5000\"}", 1, List.of());
-            audit(meta, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            audit(meta, toolName, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
             return r;
         }
         if (priorCalls >= MAX_TOOL_CALLS_PER_TURN) {
@@ -108,7 +116,7 @@ public class ToolExecutionService {
                     toolName, priorCalls, MAX_TOOL_CALLS_PER_TURN);
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
                     "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\"}", 1, List.of());
-            audit(meta, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            audit(meta, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
             return r;
         }
 
@@ -120,7 +128,7 @@ public class ToolExecutionService {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
                     "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"toolInput 非法 JSON\"}",
                     1, List.of());
-            audit(meta, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            audit(meta, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
             return r;
         }
         List<String> originalKeys = new ArrayList<>();
@@ -145,7 +153,7 @@ public class ToolExecutionService {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
                     "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"设备编号不合法，请检查格式\"}",
                     1, List.copyOf(ignoredIdentity));
-            audit(meta, traceId, ctx, r, rawInputJson, originalKeys,
+            audit(meta, null, traceId, ctx, r, rawInputJson, originalKeys,
                     ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity), null, null, start);
             return r;
         }
@@ -166,10 +174,16 @@ public class ToolExecutionService {
         Integer resultCount;
         Integer resultBytes;
         try {
+            long execStart = System.nanoTime();
             DeviceStatusTool.ExecutionOutcome exec = runWithDeadline(call, effectiveDeadline);
             if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
-                attempts = 2;
-                exec = runWithDeadline(call, effectiveDeadline); // 只读幂等重试一次（retryCount=1 观测）
+                // R03-FIX5：catalog「单工具 deadline=5000」为<b>总预算</b>语义——第二枪只享剩余，
+                // 预算耗尽即不重试（保持首枪 BACKEND_FAIL、attempts=1），禁每枪满额变相翻倍成本。
+                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
+                if (remainingMs > 0) {
+                    attempts = 2;
+                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试一次（retryCount=1 观测）
+                }
             }
             outcome = exec.outcome();
             code = exec.errorCode();
@@ -195,7 +209,7 @@ public class ToolExecutionService {
 
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
-        audit(meta, traceId, ctx, result, rawInputJson, originalKeys,
+        audit(meta, null, traceId, ctx, result, rawInputJson, originalKeys,
                 ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
                 effectiveDeadline, resultBytes, start);
         return result;
@@ -220,7 +234,8 @@ public class ToolExecutionService {
 
     // ---------------- 审计组装（required 9 键恒有值；可空键缺失留 null） ----------------
 
-    private void audit(ToolRiskMetadata meta, String traceId, Map<String, Object> ctx,
+    private void audit(ToolRiskMetadata meta, String actualToolNameOverride, String traceId,
+                       Map<String, Object> ctx,
                        ToolInvocationResult result, String rawInputJson, List<String> argKeys,
                        List<String> ignoredIdentityKeys, Long deadlineOverride,
                        Integer resultBytesOverride, long startNanos) {
@@ -236,7 +251,7 @@ public class ToolExecutionService {
         auditRecorder.emit(new ToolAuditRecord(
                 traceId,
                 null,
-                meta.toolName(),
+                actualToolNameOverride != null ? actualToolNameOverride : meta.toolName(),
                 meta.riskLevel(),
                 accessProperties.isEnabled() ? "ENABLED" : "DISABLED",
                 auth == null ? null : "u-" + shortSha(auth.userId()),
@@ -268,10 +283,26 @@ public class ToolExecutionService {
     private String canonical(String raw) {
         try {
             JsonNode node = mapper.readTree(raw);
-            return mapper.writeValueAsString(node);
+            // R03-FIX4：契约宣称「规范化 SHA」，原实现保留键序=等价参数不同指纹（审计复算性破坏）。
+            return mapper.writeValueAsString(sortedTree(node));
         } catch (Exception e) {
             return raw == null ? "" : raw;
         }
+    }
+
+    /** 键序无关规范化（TreeMap 排序递归，与 ToolInputValidator.canonicalize 同语义）。 */
+    private Object sortedTree(JsonNode node) {
+        if (node.isObject()) {
+            java.util.TreeMap<String, Object> map = new java.util.TreeMap<>();
+            node.properties().forEach(p -> map.put(p.getKey(), sortedTree(p.getValue())));
+            return map;
+        }
+        if (node.isArray()) {
+            List<Object> list = new ArrayList<>();
+            node.forEach(child -> list.add(sortedTree(child)));
+            return list;
+        }
+        return node.isValueNode() ? mapper.convertValue(node, Object.class) : node.textValue();
     }
 
     static String shortSha(String raw) {

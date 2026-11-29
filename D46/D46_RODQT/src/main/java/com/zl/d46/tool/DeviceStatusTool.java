@@ -169,12 +169,36 @@ public class DeviceStatusTool {
                 + ",\"observedSymptoms\":[" + symptoms + "]}";
     }
 
-    /** null=尚未提供（DeviceInformation 词汇纪律），禁空串冒充。 */
+    /**
+     * null=尚未提供（DeviceInformation 词汇纪律），禁空串冒充。
+     * R03-FIX3：完整 JSON 字符串转义——投影字段源自用户消息抽取（多行粘贴/日志片段含控制字符），
+     * 旧实现仅转义引号/反斜杠，含 \n 的字段会产出<b>非法 JSON</b> 直接回注模型并令 resultBytes 失真。
+     */
     private static String quote(String v) {
         if (v == null) {
             return "null";
         }
-        return "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+        StringBuilder sb = new StringBuilder(v.length() + 2).append('"');
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            switch (c) {
+                case '"' -> sb.append("\\\"");
+                case '\\' -> sb.append("\\\\");
+                case '\n' -> sb.append("\\n");
+                case '\r' -> sb.append("\\r");
+                case '\t' -> sb.append("\\t");
+                case '\b' -> sb.append("\\b");
+                case '\f' -> sb.append("\\f");
+                default -> {
+                    if (c < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        sb.append(c);
+                    }
+                }
+            }
+        }
+        return sb.append('"').toString();
     }
 
     /** 装配面元数据（deadline/白名单校验单源引用）。 */

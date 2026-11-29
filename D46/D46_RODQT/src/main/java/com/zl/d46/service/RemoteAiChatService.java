@@ -59,6 +59,13 @@ public class RemoteAiChatService implements AiChatService {
     /** 结构化记录中的 Provider 名称（观测标签，非类型耦合）。 */
     private static final String PROVIDER = "deepseek";
 
+    /**
+     * R03-FIX1：工具循环轮次上限（模型调用轮数上界=maxToolCallsPerTurn+1：4 个工具轮 +
+     * 1 轮收敛确认）。缺此闸时若模型每轮都回 toolCalls，{@code while} 循环将无界外呼
+     * （成本失控/潜在死循环）；执行层 priorCalls 守卫只限执行次数，不终止模型往返。
+     */
+    public static final int MAX_TOOL_ROUNDS = ToolExecutionService.MAX_TOOL_CALLS_PER_TURN + 1;
+
     private final ChatModel chatModel;
 
     private final AiProperties aiProperties;
@@ -267,16 +274,26 @@ public class RemoteAiChatService implements AiChatService {
                 effectiveModel, request.callbacks(), request.contextValues());
         List<Message> messages = buildMessages(invocation);
         int executedCalls = 0;
+        int rounds = 0;
+        // R03-FIX1b：traceId 仅采信受控 String 值；缺键传 null，禁 String.valueOf 落审计 "null" 字面量
+        Object traceIdValue = request.contextValues().get(ToolContextKeys.TOOL_CTX_TRACE_ID);
+        String traceId = traceIdValue instanceof String t ? t : null;
         ChatResponse response;
         AssistantMessage output;
         while (true) {
             response = observeBlocking(effectiveModel, new Prompt(messages, options));
+            rounds++;
             output = response.getResult() == null ? null : response.getResult().getOutput();
             if (output == null || !output.hasToolCalls()) {
                 break;
             }
+            if (rounds >= MAX_TOOL_ROUNDS) {
+                // R03-FIX1a：轮次闸=停止继续外呼（显式 WARN，不静默；本响应文本如实返回，可为 null）
+                log.warn("TOOL_LOOP_GUARD 模型连续 {} 轮返回 toolCalls 未收敛，停止工具循环（executedCalls={}）",
+                        rounds, executedCalls);
+                break;
+            }
             List<ToolResponseMessage.ToolResponse> results = new ArrayList<>();
-            Object traceIdValue = request.contextValues().get(ToolContextKeys.TOOL_CTX_TRACE_ID);
             for (AssistantMessage.ToolCall call : output.getToolCalls()) {
                 if (executedCalls >= ToolExecutionService.MAX_TOOL_CALLS_PER_TURN) {
                     log.warn("RESOURCE_GUARD 本回合工具调用已达 {}，拒绝执行后续调用 tool={}",
@@ -287,7 +304,7 @@ public class RemoteAiChatService implements AiChatService {
                 }
                 ToolExecutionService.ToolInvocationResult result = executionService.execute(
                         call.name(), call.arguments(), request.contextValues(),
-                        String.valueOf(traceIdValue), executedCalls);
+                        traceId, executedCalls);
                 executedCalls++;
                 results.add(new ToolResponseMessage.ToolResponse(call.id(), "function",
                         result.payloadJson()));
