@@ -141,5 +141,86 @@
     "KP2": "PASS（probe/kp2-kp3-probe-result.txt A1/A2）",
     "KP3": "PASS（同上 C0/D1：meta 校验离线闭合，零新增依赖）",
     "KP4": "本文件=冻结完成，P1 起编码以此为唯一口径"
+  },
+  "r03RepairProtocol": {
+    "trigger": "用户指令 2026-11-29『扫描 D46，修复存在的所有重大缺陷』",
+    "budgetActuals": {
+      "mvnTest": "3/3（首跑诊断=测试代码构造签名错 2 处；二跑 X6 密钥防呆拦截=服务面正确行为；终跑全量 148/148）",
+      "restarts": 0,
+      "realModelCalls": 0,
+      "onlineWrites": 0
+    },
+    "nonDefectRulings": [
+      "maxMessageLength 守卫在 Controller 接入层，D46 未新增端点→服务层非缺防（D47 接线时须复用，已登记）",
+      "TIMEOUT 首枪不重试=D45 冻结语义保留",
+      "样例再生 durationMs 波动=运行产物正常再刷，契约字段零 diff（实测）"
+    ],
+    "digestCompatibility": "committed 样例与 R02 链输入均单键，canonical 排序前后 digest 恒等（实测 4/4 样例 argsDigest 无变化）",
+    "fixes": [
+      {
+        "id": "FIX-1a",
+        "severity": "major",
+        "file": "service/RemoteAiChatService.java",
+        "defect": "chatWithTools while(true) 无轮次上限，模型不收敛=无界外呼（成本失控/死循环）",
+        "fix": "MAX_TOOL_ROUNDS=maxToolCallsPerTurn+1 轮次闸+WARN 显式止环",
+        "test": "X6.loopStopsAtRoundCap/normalTwoRoundConvergenceUnaffected"
+      },
+      {
+        "id": "FIX-1b",
+        "severity": "major",
+        "file": "service/RemoteAiChatService.java",
+        "defect": "traceId 缺键时 String.valueOf 落审计字面量 \"null\"",
+        "fix": "instanceof String 才采信，缺键传 null",
+        "test": "X6.missingTraceIdPropagatesNull"
+      },
+      {
+        "id": "FIX-2",
+        "severity": "major",
+        "file": "tool/ToolExecutionService.java",
+        "defect": "unknown/未实装工具审计 toolName 恒记 get_device_status=冒充合法工具（H6 忠实性破坏）",
+        "fix": "audit 增 actualToolName 覆写参，unknown 分支落实际名",
+        "test": "R03.unknownToolAuditNameFidelity"
+      },
+      {
+        "id": "FIX-3",
+        "severity": "major",
+        "file": "tool/DeviceStatusTool.java",
+        "defect": "quote 仅转义引号/反斜杠，投影含换行/制表/控制符时 SUCCESS payload 非法 JSON 并回注模型（数据可达）",
+        "fix": "完整 JSON 字符串转义（含 \\\\u00xx）",
+        "test": "R03.projectionControlCharsStayValidJson"
+      },
+      {
+        "id": "FIX-4",
+        "severity": "major",
+        "file": "tool/ToolExecutionService.java",
+        "defect": "argsDigest 宣称 SHA-256(canonical) 实为键序保留——等价参数不同指纹（审计复算性破坏）",
+        "fix": "canonical 改 TreeMap 排序递归（与 validator.canonicalize 同语义）",
+        "test": "R03.argsDigestOrderIndependent"
+      },
+      {
+        "id": "FIX-5",
+        "severity": "major",
+        "file": "tool/ToolExecutionService.java",
+        "defect": "BACKEND_FAIL 重试第二枪重享满额 deadline，单工具实际预算翻倍（catalog 5000=总预算语义）",
+        "fix": "第二枪只给剩余预算，耗尽不重试",
+        "test": "R03.retryUsesRemainingDeadlineBudgetOnly"
+      },
+      {
+        "id": "FIX-6",
+        "severity": "major(evidence-chain)",
+        "file": ".gitattributes",
+        "defect": "O-D46-6：autocrlf=true 无属性规则，fresh checkout smudge 改写行尾→C04 绝对 SHA 漂移",
+        "fix": "契约/证据类型 -text（blob 现状 LF 零差异，仅禁未来改写）",
+        "test": "git ls-files --eol 复验"
+      },
+      {
+        "id": "FIX-7",
+        "severity": "minor",
+        "file": "tool/ToolExecutionService.java",
+        "defect": "deadlineExecutor 无生命周期关停",
+        "fix": "@PreDestroy shutdownNow",
+        "test": "回归全量"
+      }
+    ]
   }
 }
