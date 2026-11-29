@@ -1,9 +1,10 @@
-# R03-FIX6（O-D46-6 修复，用户指令「修复所有重大缺陷」=授权）：
-# 本仓 core.autocrlf=true 且此前无任何规则——fresh clone/checkout 时 smudge 会把已提交
-# LF blob 改写为 CRLF 工作区，导致 C04 类「逐字节相等 + 硬编码绝对 SHA」契约断言漂移。
-# 以下类型均为机读契约/证据/夹具（blob 现状=LF，本规则与现状零差异，仅禁未来改写）：
-*.json -text
-*.jsonl -text
+# R03-FIX6（O-D46-6 修复，修订版）：本仓 core.autocrlf=true，fresh checkout 的 smudge 会改写
+# 行尾，令「逐字节相等 + 硬编码绝对 SHA」类契约断言漂移。
+# 裁决：-text 只授予<b>不由测试再生、以绝对字节/SHA 入册</b>的契约件——
+#   ① 两侧 schema 原件（C04 断言对象，比较面逐字节）；② 表格夹具目录（FIXTURE-SHA256.txt 文件级哈希再生比对）。
+# 测试每次全量重刷的证据件（audit-samples/*.jsonl、timeout-recheck.json、c04-schema-equality.json、
+# d46-protocol.json 等）<b>不加 -text</b>：保持 autocrlf add 归一，blob 恒 LF 与 R01/R02 基线一致；
+# 其断言为 JSON 解析级（非工作区字节级），checkout 行尾改写不破坏语义。首版全量 -text 会让再生件
+# blob 漂到 CRLF（本轮实测），故收窄。
 *.schema.json -text
-docs/evidence/** -text
 D46/D46_RODQT/src/test/resources/d46-table-fixtures/** -text
