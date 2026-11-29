@@ -42,7 +42,10 @@
   "migration": {
     "source": "D45/D45_TC_PASM/src/test/java/com/zl/d45/（只读）",
     "missingClasses": 20,
-    "alreadyMigrated": ["prompt.PromptTemplateControllerGuardTest", "web.OneVectorIndexControllerGuardTest"],
+    "alreadyMigrated": [
+      "prompt.PromptTemplateControllerGuardTest",
+      "web.OneVectorIndexControllerGuardTest"
+    ],
     "batch1": [
       "sync\\CitationDeletedClassificationTest.java",
       "sync\\CitationTruthDefenseTest.java",
@@ -88,9 +91,50 @@
     "reviewDecisions": "docs/evidence/D45/r01/review-decisions.md（R-G1..G6）"
   },
   "budget": {
-    "mvnTest": {"used": 6, "cap": 5, "note": "终账：1=前跑10/10；2=迁移后115/115；3=全量首跑141(3F1E定位)；4=tool定向26/26；5=终跑141/141；6=提交后.jsonl改名复验1/1——超支1次，根因与纪律修正登记于状态文件§成本实耗；test-compile 不占额"},
-    "restart": {"used": 0, "cap": 4},
-    "realModelCalls": {"used": 0, "cap": "最小必要，逐观测目标登记 cost 台账"}
+    "mvnTest": {
+      "used": 6,
+      "cap": 5,
+      "note": "终账：1=前跑10/10；2=迁移后115/115；3=全量首跑141(3F1E定位)；4=tool定向26/26；5=终跑141/141；6=提交后.jsonl改名复验1/1——超支1次，根因与纪律修正登记于状态文件§成本实耗；test-compile 不占额"
+    },
+    "restart": {
+      "used": 0,
+      "cap": 4
+    },
+    "realModelCalls": {
+      "used": 0,
+      "cap": "最小必要，逐观测目标登记 cost 台账"
+    }
+  },
+  "r02OnlineProtocol": {
+    "frozenAt": "2026-11-29T14:05:00+08:00",
+    "authorization": "用户指令『再启动，执行追加轮』=O3 授权生效（2026-11-29）",
+    "observationTargets": {
+      "OB-1": "真实模型面对含设备编号的自然语言是否选择 get_device_status 且 deviceSerial 参数逐字正确（唯一观测点，1 次调用链）",
+      "OB-2": "应用侧循环闭环：TOOL_CALL 事件真实产生（EMPTY 态）+ 工具回注后模型收敛最终文本（同链第二次调用，非新观测目标）"
+    },
+    "budget": {
+      "realModelCalls": {
+        "cap": 3,
+        "expected": 2
+      },
+      "restart": {
+        "cap": 4,
+        "expected": 1
+      },
+      "onlineWrites": 0
+    },
+    "discipline": "env 注入密钥（禁读取/回显/落盘）；AI_MODEL 覆盖为 deepseek-chat（工具调用支持态）；失败不自动重试（最小调用原则）；单次探针=单次 JVM 启动；费用逐调用登记 cost\\r02-cost-ledger.jsonl",
+    "scopeTrim": "T-COND-5（ACCESS=true 在线重放）：实测 ai_db 无 d46 凭据表（SHOW TABLES '%credential%'=0），不建行不写库 → NOT RUN 维持；authzMode 样例=DISABLED 态如实记录。L5 结论边界=『模型能选对工具』，不含权限开启态。",
+    "correlationMethod": "MODEL_CALL 由 Recorder 内部生成 traceId，无注入点（实读 begin/ModelCallObservation 确认）→ 链核对口径=同一探针 stdout 日志流内 MODEL_CALL↔TOOL_CALL(r02-probe-自带关联ID) 的行序+时间窗+事件数（第1次MODEL_CALL含toolCalls→TOOL_CALL→第2次MODEL_CALL终答），声明于状态文件，禁称『同 traceId 字段强等价』。",
+    "actuals": {
+      "realModelCalls": 2,
+      "cap": 3,
+      "restarts": 2,
+      "restartCap": 4,
+      "onlineWrites": 0,
+      "deviation": "第1次 JVM 启动误用 setDefaultProperties 落入 mock（零真实调用），第2次改 CLI 属性源修正",
+      "verdict": "OB-1 PASS / OB-2 PASS / T-COND-5 NOT RUN / C15 在线态复算 PASS"
+    }
   },
   "gates": {
     "KP1": "PASS（probe/kp1-migration-audit.md，F1 迁移窗口内闭环）",

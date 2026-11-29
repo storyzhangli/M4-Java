@@ -1,0 +1,27 @@
+{
+  "round": "R02",
+  "frozenProtocol": "docs/evidence/D46/r01/d46-protocol.json#r02OnlineProtocol",
+  "provenance": "探针内存截获器失效（Spring Boot 启动期重新初始化 logback 导致 run 前挂载的 appender 被剥离，MODEL_CALL/TOOL_CALL logger 均重建）；本文件与 chain-model-tool-events.jsonl 由全量日志 logs/D46/r02-online-probe.log 程序化提取生成（剥离 ANSI 色码，JSON 行原文等值），非手编。",
+  "runFacts": {
+    "jvmRestarts": 2,
+    "restart1Note": "偏差登记：误用 setDefaultProperties（属性优先级低于 application.yml），装配出 MockAiChatService，真实调用 0 次，未产生模型侧证据",
+    "realModelCalls": 2,
+    "modelCallsCap": 3,
+    "onlineWrites": 0,
+    "onlineWritesEvidence": "chat_message/chat_session 全文本列 LIKE '%r02-probe%' 均 0 行（实测 SQL）"
+  },
+  "observations": {
+    "OB-1": {
+      "verdict": "PASS",
+      "evidence": "TOOL_CALL.toolName=get_device_status；argKeys=deviceSerial（唯一键）；argsDigest=4f2c318e3432 经反算命中 SHA-256(canonical {\"deviceSerial\":\"EQ-2026-0417\"}) 前12，与空格/大小写变体可区分 → 模型在线实调参数逐字正确；首轮 MODEL_CALL completionTokens=51 与 tool_calls 语义一致"
+    },
+    "OB-2": {
+      "verdict": "PASS",
+      "evidence": "事件序 MODEL_CALL(1487ms,SUCCESS)→TOOL_CALL(EMPTY,43ms,无历史会话合法终态)→MODEL_CALL(1640ms,SUCCESS)；第二次 promptTokens 680>第一次 579 与工具结果回注(+137B payload)语义一致；最终 contentLength=421 且回答显式引用 matched:false/resultCount:0 → 应用侧循环闭环"
+    },
+    "chainCorrelation": "MODEL_CALL.traceId=null（无 HTTP 态，MDC 空，探针直调场景实证）；关联口径按协议=同日志流行序+时间窗+TOOL_CALL.traceId=探针关联ID r02-probe-1795928359998，不主张同 traceId 字段强等价"
+  },
+  "authzMode": "DISABLED（app.access 默认关闭态，如实记录；callerTenant=T-R02，callerUser=u-<短散列> 脱敏）",
+  "tCond5": "NOT RUN（ai_db 无 d46 凭据表，实测 0 行可引用；不建行不写库）",
+  "modelNote": "请求模型名=deepseek-chat 经 --app.ai.model 覆盖（yml 默认 deepseek-flash 未动文件）；两调用均 SUCCESS，供应商侧未报模型名拒绝"
+}
