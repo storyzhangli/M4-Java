@@ -46,3 +46,8 @@ mvn test **3/3**（首跑=测试代码编译诊断、二跑=防呆拦截诊断�
 ## 6. 诚实声明
 
 「已执行并通过」：8 项修复、7 条新锁、全量回归、样例逐字段比对、gitattributes eol 复验。「已执行但首跑失败（测试代码自身，非主码）」：X6 构造签名两处 + 测试键命名。「未执行」：在线复跑（本轮零在线需求，R02 链证据口径不变：其 argsDigest 4f2c… 在新 canonical 下逐字节同值）。「遗留」：O-D46-5（attempt/retryCount 双键收敛，评审线 D47）、O-D46-7（ACCESS=true 在线重放，等凭据表）、O-D46-3/T1 端点接线。O-D46-6 **本轮关闭**（FIX-6）。
+
+## 7. FIX-6 修订与提交链说明（终态）
+
+- **首版全量 -text 副作用（自纠）**：`*.json/*.jsonl/docs/evidence/** -text` 让「测试每次再生的证据件」blob 从 i/lf 漂到 i/crlf（本仓 Windows 测试输出 CRLF 工作区，-text 禁 add 归一）——R01/R02 基线是 i/lf，属回归。修订=**收窄为仅两类非再生契约件**：`*.schema.json -text`（C04 两侧原件，D45+D46 双向覆盖）+ `d46-table-fixtures/** -text`（FIXTURE-SHA256.txt 文件级哈希对象）；随后 `git add --renormalize` 恢复证据 blob LF 基线（终态实测：audit-samples/protocol/verify 全部 i/lf，两 schema 文件 attr/-text 且 i/lf w/lf）。测试再生证据的断言面=JSON 解析级，checkout 行尾改写不破坏；绝对 SHA 断言对象（schema）已被 -text 锁死。O-D46-6 关闭语义不受影响。
+- **提交链**：`2ed279c`（主码+测试+gitattributes 首版，由用户于两轮之间手动提交，内容与我方工作区一致，保留不重写）→ `102b537`（state/protocol/docs/样例再刷）→ `61e163d`（FIX-6 修订+renormalize）。三轮均未 push。

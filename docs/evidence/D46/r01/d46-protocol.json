@@ -221,6 +221,7 @@
         "fix": "@PreDestroy shutdownNow",
         "test": "回归全量"
       }
-    ]
+    ],
+    "fix6Revision": "首版全量 -text 使测试再生证据 blob 漂 CRLF（回归）；修订收窄为 *.schema.json + d46-table-fixtures 两类非再生契约件，renormalize 恢复 i/lf 基线（实测终态）。commit 链 2ed279c(用户手动,内容同)→102b537→61e163d，均未 push"
   }
 }
