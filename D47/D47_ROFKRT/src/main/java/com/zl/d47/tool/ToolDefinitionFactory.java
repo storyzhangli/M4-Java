@@ -13,8 +13,9 @@ import java.nio.charset.StandardCharsets;
 /**
  * 契约原样装配工厂（H9/D45 R-G2：手工 inputSchema，禁 victools 反射生成，禁手抄改写）。
  *
- * <p>D45 冻结 Schema（{@code docs\evidence\D45\r01\schemas\get_device_status.schema.json}）以
- * <b>逐字节副本</b>形式置于 classpath {@code d47/tools/}，本工厂读入原文直接喂给
+ * <p>D45 冻结 Schema（{@code docs\evidence\D45\r01\schemas\get_device_status.schema.json} 与
+ * {@code search_fault_manual.schema.json}）以<b>逐字节副本</b>形式置于 classpath {@code d47/tools/}，
+ * 本工厂读入原文直接喂给
  * {@link DefaultToolDefinition.Builder#inputSchema(String)}——运行时
  * {@code ToolDefinition.inputSchema()} 与 D45 原文逐字节相等（C04 断言对象）。</p>
  *
@@ -45,10 +46,38 @@ public final class ToolDefinitionFactory {
      * 读取 classpath Schema 原文（UTF-8，逐字节）。供装配与校验器共用；每次读取，无缓存副作用。
      */
     public static String rawT1Schema() {
-        try (InputStream in = new ClassPathResource(T1_SCHEMA_RESOURCE).getInputStream()) {
+        return readRaw(T1_SCHEMA_RESOURCE);
+    }
+
+    /** T2 Schema 的 classpath 资源路径（构建期逐字节复制自 D45，SHA 见 d47-protocol.json）。 */
+    public static final String T2_SCHEMA_RESOURCE = "d47/tools/search_fault_manual.schema.json";
+
+    /** T2 description 逐字取 D45 tool-catalog search_fault_manual.description（H4 原样消费）。 */
+    public static final String T2_DESCRIPTION =
+            "在设备故障手册语料中检索故障处置条目，返回手册摘录（含文档/章节/页码溯源）。";
+
+    /**
+     * 组装 T2 ToolDefinition：三要素全部原样（KP6 裁决=FunctionToolCallback 唯一装配路径的
+     * 定义面，与 T1 同法禁字段级重拼）。
+     */
+    public static ToolDefinition forFaultManualSearch() {
+        return DefaultToolDefinition.builder()
+                .name(ToolNames.SEARCH_FAULT_MANUAL)
+                .description(T2_DESCRIPTION)
+                .inputSchema(rawT2Schema())
+                .build();
+    }
+
+    /** 读取 T2 classpath Schema 原文（UTF-8，逐字节）。 */
+    public static String rawT2Schema() {
+        return readRaw(T2_SCHEMA_RESOURCE);
+    }
+
+    private static String readRaw(String resource) {
+        try (InputStream in = new ClassPathResource(resource).getInputStream()) {
             return StreamUtils.copyToString(in, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new UncheckedIOException("D45 冻结 Schema 资源读取失败: " + T1_SCHEMA_RESOURCE, e);
+            throw new UncheckedIOException("D45 冻结 Schema 资源读取失败: " + resource, e);
         }
     }
 

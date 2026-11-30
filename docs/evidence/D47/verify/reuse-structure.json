@@ -1,0 +1,10 @@
+{
+  "case": "C03/H2",
+  "claim": "T2 复用既有检索核心，零第二套 RAG",
+  "structuralProof": "Z1FaultManualReuseTest.toolPackageHasZeroNewInfraImports :: tool 包 15 源文件 import 行禁现 EmbeddingModel/VectorStore/SearchRequest/Rerank（按 ^import 前缀判定，注释词不计）",
+  "behavioralProof": "Z1.corpusToolEntryEqualsDirectEntry :: 同 query 直调 KnowledgeRetrievalService 与工具入口 (documentId,chunkId) 序对逐项相等; Z1.ragBranchDelegatesToSameInstanceOnce :: spy verify times(1) 同一 RagRetrievalService 实例 + corpus 服务 0 调用",
+  "faultManualSearchToolDependencies": ["KnowledgeRetrievalService(委托)", "RagRetrievalService(委托)", "KnowledgeProperties(路由)", "AccessProperties(门禁)"],
+  "newInfrastructureCount": 0,
+  "verdict": "PASS",
+  "executedAt": "2026-11-30T10:38+08:00"
+}

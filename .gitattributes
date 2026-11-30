@@ -8,3 +8,4 @@
 # blob 漂到 CRLF（本轮实测），故收窄。
 *.schema.json -text
 D46/D46_RODQT/src/test/resources/d46-table-fixtures/** -text
+D47/D47_ROFKRT/src/test/resources/d47-table-fixtures/** -text

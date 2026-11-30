@@ -37,6 +37,9 @@ public class ToolInputValidator {
     /** T1 载荷校验入口（懒加载一次；Schema 原文=classpath 逐字节副本）。 */
     private volatile Schema t1Schema;
 
+    /** T2 载荷校验入口（D47 R01；与 T1 同 registry、同 draft 2020-12 语义）。 */
+    private volatile Schema t2SchemaField;
+
     /**
      * 校验 toolInput 是否通过 T1 冻结 Schema；返回错误消息列表（空=通过）。
      * JSON 本身不可解析同样计为校验失败（INVALID_ARGS 前置，禁进执行体）。
@@ -45,6 +48,19 @@ public class ToolInputValidator {
         try {
             JsonNode node = mapper.readTree(inputJson);
             return schema().validate(node).stream().map(Error::toString).toList();
+        } catch (Exception parseFailure) {
+            return List.of("toolInput 不是合法 JSON: " + parseFailure.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * T2 校验入口（D47 R01）：D45 search_fault_manual 冻结 Schema（enum/pattern/minLength/
+     * maxLength/topK 界/additionalProperties=false 全量生效），违规=4001 前置不进执行体（A3）。
+     */
+    public List<String> validateFaultManualInput(String inputJson) {
+        try {
+            JsonNode node = mapper.readTree(inputJson);
+            return t2Schema().validate(node).stream().map(Error::toString).toList();
         } catch (Exception parseFailure) {
             return List.of("toolInput 不是合法 JSON: " + parseFailure.getClass().getSimpleName());
         }
@@ -94,6 +110,15 @@ public class ToolInputValidator {
         if (local == null) {
             local = registry.getSchema(ToolDefinitionFactory.rawT1Schema(), InputFormat.JSON);
             t1Schema = local;
+        }
+        return local;
+    }
+
+    private Schema t2Schema() {
+        Schema local = t2SchemaField;
+        if (local == null) {
+            local = registry.getSchema(ToolDefinitionFactory.rawT2Schema(), InputFormat.JSON);
+            t2SchemaField = local;
         }
         return local;
     }

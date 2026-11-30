@@ -1,0 +1,14 @@
+{
+  "case": "C08/Y2",
+  "claim": "权限在检索阶段生效——证据分层（D6/熔断5），禁跨路顶替",
+  "vectorPathStructureProof": [
+    "Z3.vectorPredicateThreeKeysAndCombined :: AST 根 type=AND，键集 ⊇ {tenantId,deptId,deviceId}（Filter 1.1.8 实型 javap 锚定）",
+    "Z3.filterAssembledBeforeTopK :: SimilaritySearchService L103 builder.filterExpression(effective) 行号 < L106 vectorStore.similaritySearch —— 谓词装配先于 Top-K",
+    "andWithAccess(null, ctx) 合并键集=纯权限谓词键集（代数同源，Z3 断言）"
+  ],
+  "corpusPathHonesty": "KnowledgeChunk 实测无 tenant/dept/device 字段（Z3 数据面前提锁）；corpus 路只能证工具级门禁：enabled+ctx缺键=DENIED 4030 resultCount 0；跨租户片段级过滤在 corpus 路 NOT APPLICABLE（禁表述为已实现）",
+  "vectorTableRows": 0,
+  "endToEndDenyNote": "d47_vector_store 0 行 → 端到端越权 DENIED 场景 NOT RUN（数据面缺行，非权限缺陷）；谓词结构证明为唯一可交付证据层",
+  "verdict": "PASS",
+  "executedAt": "2026-11-30T10:38+08:00"
+}

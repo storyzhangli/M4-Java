@@ -1,0 +1,73 @@
+HEAD=32add4a
+porcelain=0
+main=365
+testJava=0
+endpoints=57
+toolPkg=13
+H2refsNow(tool13)=0
+d46ResidualLines=0
+--- gitattributes:
+# R03-FIX6（O-D46-6 修复，修订版）：本仓 core.autocrlf=true，fresh checkout 的 smudge 会改写
+# 行尾，令「逐字节相等 + 硬编码绝对 SHA」类契约断言漂移。
+# 裁决：-text 只授予<b>不由测试再生、以绝对字节/SHA 入册</b>的契约件——
+#   ① 两侧 schema 原件（C04 断言对象，比较面逐字节）；② 表格夹具目录（FIXTURE-SHA256.txt 文件级哈希再生比对）。
+# 测试每次全量重刷的证据件（audit-samples/*.jsonl、timeout-recheck.json、c04-schema-equality.json、
+# d46-protocol.json 等）<b>不加 -text</b>：保持 autocrlf add 归一，blob 恒 LF 与 R01/R02 基线一致；
+# 其断言为 JSON 解析级（非工作区字节级），checkout 行尾改写不破坏语义。首版全量 -text 会让再生件
+# blob 漂到 CRLF（本轮实测），故收窄。
+*.schema.json -text
+D46/D46_RODQT/src/test/resources/d46-table-fixtures/** -text
+--- fixtures/testResources:
+testResourcesCount=13
+RES:frontend\front-end-safety.test.js
+RES:resources\application-test.yml
+RES:resources\d47-table-fixtures\d47-anomaly-crosspage.pdf
+RES:resources\d47-table-fixtures\d47-anomaly-merged.pdf
+RES:resources\d47-table-fixtures\d47-anomaly-missing.pdf
+RES:resources\d47-table-fixtures\d47-fault-code.pdf
+RES:resources\d47-table-fixtures\d47-image-table.pdf
+RES:resources\d47-table-fixtures\d47-no-table.pdf
+RES:resources\d47-table-fixtures\d47-param-spec.pdf
+RES:resources\d47-table-fixtures\d47-pipe-continuation.md
+RES:resources\d47-table-fixtures\d47-pipe-table.md
+RES:resources\d47-table-fixtures\FIXTURE-SHA256.txt
+RES:resources\d47-table-fixtures\fixture-truth.json
+D45T2sha16=fd51cb5a84afce85
+D45T2bytes=1403
+--- D46 test classes=32
+T:prompt\PromptTemplateControllerGuardTest.java @5
+T:rag\orchestrator\RagOrchestratorRerankTest.java @4
+T:rag\rerank\DashScopeRerankAdapterOfflineTest.java @4
+T:rag\rerank\LocalLexicalRerankAdapterTest.java @6
+T:rag\rerank\RerankExceptionClassifierTest.java @4
+T:rag\rerank\RerankPortContractTest.java @4
+T:service\RecoverStuckTasksScopeTest.java @5
+T:sync\AdminAuditServiceTest.java @3
+T:sync\CitationDeletedClassificationTest.java @5
+T:sync\CitationTruthDefenseTest.java @5
+T:sync\DocumentSyncServiceAtomicClaimTest.java @6
+T:sync\DocumentSyncServiceStateMachineTest.java @8
+T:sync\DxxSyncControllerConsistencyTest.java @6
+T:sync\FaultInjectingVectorStoreTest.java @4
+T:sync\ReconciliationReportViewDriftSummaryTest.java @3
+T:sync\SyncOperationAndReasonCodeTest.java @8
+T:sync\SyncRetryRunnerPipelineTest.java @5
+T:table\PdfTableFixtureTruthTest.java @8
+T:table\TableCellTypingTest.java @6
+T:table\TableRecordRebuildTest.java @5
+T:table\TextTableExtractorTest.java @6
+T:tool\D46ContractConsumptionTest.java @5
+T:tool\R03FixVerificationTest.java @4
+T:tool\ToolAuditSamplesTest.java @1
+T:tool\ToolTestSupport.java @0
+T:tool\X1DeviceEmptyTest.java @3
+T:tool\X2InvalidArgsTest.java @7
+T:tool\X3PermissionMatrixReplayTest.java @2
+T:tool\X4NoToolCallTest.java @1
+T:tool\X5ExecutionFailureTest.java @7
+T:tool\X6LoopGuardTest.java @3
+T:web\OneVectorIndexControllerGuardTest.java @5
+D46 test total @Test=0
+--- temp_docs D46 scripts:
+d46_gen-fixture-manifest.ps1
+d46_migrate-tests.ps1

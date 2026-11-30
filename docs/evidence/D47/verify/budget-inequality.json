@@ -1,0 +1,32 @@
+{
+  "case": "C14",
+  "method": "源码常量现读 + 已执行测试断言锚（禁手填；mvn test 实跑 r01-full-1.log 佐证）",
+  "constants": {
+    "MAX_TOOL_CALLS_PER_TURN": 4,
+    "MAX_TOOL_ROUNDS": 5,
+    "MAX_ATTEMPTS": 2,
+    "deadlineT2_ms": 5000,
+    "excerptCap_chars": 400,
+    "resultBytesCap": 6000,
+    "topKCap": 5
+  },
+  "sourceLines": [
+    "public static final int MAX_TOOL_CALLS_PER_TURN = 4;",
+    "public static final int MAX_ATTEMPTS = 2;",
+    "public static final int MAX_TOOL_ROUNDS = ToolExecutionService.MAX_TOOL_CALLS_PER_TURN + 1;"
+  ],
+  "inequalities": {
+    "roundsEqualsPerTurnPlus1": "5 == 4 + 1  （X6 loopStopsAtRoundCap 运行时断言 PASS）",
+    "attemptsGe1AndLe2": "单工具调用 attempts∈[1,2]（FIX-5 剩余预算重试上界=2，Y3-2 用例证 FAILED 不降级）",
+    "retryCountIdentity": "retryCount==attempt-1 当 attempt>1；attempt==1 时 retryCount==null（Z3 t2Audit 断言 PASS）",
+    "dualToolInequality": "双工具同轮总调用 ≤ MAX_TOOL_CALLS_PER_TURN=4（X6 exec times(4) 钳位实证）",
+    "budgetHeadroom": "本轮 mvn test 预算 3/5、应用重启 0/4、远程模型调用 0、PG 写 0"
+  },
+  "testAnchors": [
+    "X6LoopGuardTest.loopStopsAtRoundCap :: chatModel times(5) + exec times(4) + MAX_TOOL_ROUNDS==MAX_TOOL_CALLS_PER_TURN+1 :: PASS(r01-full-1.log)",
+    "Z3FaultManualAuthzSemanticsTest.t2AuditFaithfulAndAttemptKeysConverged :: attempt>=1 且双键恒等 :: PASS",
+    "Z4ChainRecordTest :: 单轮链 MODEL_CALL→TOOL_CALL→MODEL_CALL 双跳收敛（远低轮次上界） :: PASS"
+  ],
+  "verdict": "PASS",
+  "executedAt": "2026-11-30T10:38+08:00"
+}

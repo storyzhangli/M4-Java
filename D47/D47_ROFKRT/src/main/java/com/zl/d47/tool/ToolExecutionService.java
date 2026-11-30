@@ -54,6 +54,8 @@ public class ToolExecutionService {
     public static final int MAX_ATTEMPTS = 2;
 
     private final DeviceStatusTool deviceStatusTool;
+    /** D47 R01 新增装配（旧 4 参构造传 null=T2 未装配，走显式 UNKNOWN 失败支，禁静默冒充）。 */
+    private final FaultManualSearchTool faultManualSearchTool;
     private final ToolInputValidator validator;
     private final ToolAuditRecorder auditRecorder;
     private final AccessProperties accessProperties;
@@ -64,7 +66,16 @@ public class ToolExecutionService {
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
+        this(deviceStatusTool, null, validator, auditRecorder, accessProperties);
+    }
+
+    public ToolExecutionService(DeviceStatusTool deviceStatusTool,
+                                FaultManualSearchTool faultManualSearchTool,
+                                ToolInputValidator validator,
+                                ToolAuditRecorder auditRecorder,
+                                AccessProperties accessProperties) {
         this.deviceStatusTool = deviceStatusTool;
+        this.faultManualSearchTool = faultManualSearchTool;
         this.validator = validator;
         this.auditRecorder = auditRecorder;
         this.accessProperties = accessProperties;
@@ -103,16 +114,20 @@ public class ToolExecutionService {
                                         int priorCalls) {
         long start = System.nanoTime();
         Map<String, Object> ctx = contextValues == null ? Map.of() : contextValues;
-        ToolRiskMetadata meta = ToolRiskMetadata.T1_DEVICE_STATUS;
+        // D47-H7（KP4/CC-1）：元数据按<b>实际 toolName 查表分派</b>——D46 硬编码 T1 使 T2 落地后
+        // 会把 AVAILABLE/corpus 错记成 DERIVED/conversation_projection；未注册名一律 UNKNOWN 面。
+        ToolRiskMetadata meta = ToolRiskMetadata.of(toolName);
         Long deadline = ctx.get(ToolContextKeys.TOOL_CTX_DEADLINE_MS) instanceof Long l ? l : null;
 
         // ⓪ 未实装/未知工具=显式 BACKEND_FAIL（failure-semantics：MISSING 被误启用归此类；禁静默）
-        // R03-FIX2：审计必须落<b>实际请求的工具名</b>——固定记 T1 会让任意未知/高危名冒充合法工具
-        // 通过审计查询（H6 审计忠实性破坏）；riskLevel 等其余元数据仍取 T1 面（该记录语义=名字不可知）。
-        if (!ToolNames.GET_DEVICE_STATUS.equals(toolName)) {
+        // R03-FIX2 + D47-H7：审计落实际请求名，且元数据记 UNKNOWN 面（禁再借 T1 面冒充合法工具记录）。
+        // T2 名在册但装配 Bean 缺席（如容器外旧构造）→ 同入本分支，显式失败禁静默冒充。
+        boolean t2Implemented = ToolNames.SEARCH_FAULT_MANUAL.equals(toolName) && faultManualSearchTool != null;
+        if (!ToolNames.GET_DEVICE_STATUS.equals(toolName) && !t2Implemented) {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5000",
                     "{\"error\":\"UNKNOWN_OR_UNIMPLEMENTED_TOOL\",\"code\":\"5000\"}", 1, List.of());
-            audit(meta, toolName, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            audit(ToolRiskMetadata.of(toolName), toolName, null, traceId, ctx, r, rawInputJson,
+                    List.of(), null, null, null, start);
             return r;
         }
         if (priorCalls >= MAX_TOOL_CALLS_PER_TURN) {
@@ -120,8 +135,11 @@ public class ToolExecutionService {
                     toolName, priorCalls, MAX_TOOL_CALLS_PER_TURN);
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
                     "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\"}", 1, List.of());
-            audit(meta, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
             return r;
+        }
+        if (t2Implemented) {
+            return executeFaultManualSearch(rawInputJson, ctx, traceId, meta, deadline, start);
         }
 
         // ① JSON 解析 + 五禁身份字段剥离（H2/A1：忽略不合并、不报错透传，单记 ignoredIdentityKeys）
@@ -132,7 +150,7 @@ public class ToolExecutionService {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
                     "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"toolInput 非法 JSON\"}",
                     1, List.of());
-            audit(meta, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
             return r;
         }
         List<String> originalKeys = new ArrayList<>();
@@ -157,7 +175,7 @@ public class ToolExecutionService {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
                     "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"设备编号不合法，请检查格式\"}",
                     1, List.copyOf(ignoredIdentity));
-            audit(meta, null, traceId, ctx, r, rawInputJson, originalKeys,
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, originalKeys,
                     ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity), null, null, start);
             return r;
         }
@@ -213,15 +231,111 @@ public class ToolExecutionService {
 
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
-        audit(meta, null, traceId, ctx, result, rawInputJson, originalKeys,
+        audit(meta, null, null, traceId, ctx, result, rawInputJson, originalKeys,
                 ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
                 effectiveDeadline, resultBytes, start);
         return result;
     }
 
-    private DeviceStatusTool.ExecutionOutcome runWithDeadline(
-            Callable<DeviceStatusTool.ExecutionOutcome> call, long deadlineMs) throws Exception {
-        Future<DeviceStatusTool.ExecutionOutcome> future = deadlineExecutor.submit(call);
+    /**
+     * T2 故障手册检索支路（D47 R01）：与 T1 同纪律——①解析+五禁剥离 ②D45 T2 Schema 前置校验
+     * （违规 4001 不进执行体）③deadline 单源+BACKEND_FAIL 剩余预算重试（FIX-5 继承）④审计
+     * dataOrigin=AVAILABLE、dataSource=<b>实际命中路</b>（D8/H7；覆写注册回落位）。
+     */
+    private ToolInvocationResult executeFaultManualSearch(String rawInputJson, Map<String, Object> ctx,
+                                                          String traceId, ToolRiskMetadata meta,
+                                                          Long deadline, long start) {
+        JsonNode root;
+        try {
+            root = mapper.readTree(rawInputJson == null ? "" : rawInputJson);
+        } catch (Exception parseFailure) {
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"toolInput 非法 JSON\"}",
+                    1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        List<String> originalKeys = new ArrayList<>();
+        List<String> ignoredIdentity = new ArrayList<>();
+        JsonNode cleaned = root;
+        if (root instanceof ObjectNode obj) {
+            obj.fieldNames().forEachRemaining(originalKeys::add);
+            for (String forbidden : ToolContextKeys.FORBIDDEN_IDENTITY_FIELDS) {
+                if (obj.has(forbidden)) {
+                    obj.remove(forbidden);
+                    ignoredIdentity.add(forbidden);
+                }
+            }
+            cleaned = obj;
+        }
+        List<String> violations = validator.validateFaultManualInput(cleaned.toString());
+        if (!violations.isEmpty()) {
+            log.info("INVALID_ARGS tool=search_fault_manual violationCount={}（参数原文不落日志）",
+                    violations.size());
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"检索参数不合法，请检查格式\"}",
+                    1, List.copyOf(ignoredIdentity));
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, originalKeys,
+                    ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity), null, null, start);
+            return r;
+        }
+
+        FaultManualSearchTool.FaultManualArgs args = new FaultManualSearchTool.FaultManualArgs(
+                root.path("query").asText(null),
+                root.hasNonNull("topK") ? root.path("topK").asInt() : null,
+                root.hasNonNull("documentId") ? root.path("documentId").asText() : null,
+                root.hasNonNull("faultCode") ? root.path("faultCode").asText() : null);
+        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        ToolContext toolContext = new ToolContext(ctx);
+        Callable<FaultManualSearchTool.SearchOutcome> call =
+                () -> faultManualSearchTool.search(args, toolContext);
+
+        int attempts = 1;
+        ToolOutcome outcome;
+        String code;
+        String payload;
+        Integer resultBytes;
+        String dataSource;
+        try {
+            long execStart = System.nanoTime();
+            FaultManualSearchTool.SearchOutcome exec = runWithDeadline(call, effectiveDeadline);
+            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
+                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
+                if (remainingMs > 0) {
+                    attempts = 2;
+                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（FIX-5 剩余预算继承）
+                }
+            }
+            outcome = exec.outcome();
+            code = exec.errorCode();
+            payload = exec.payloadJson();
+            resultBytes = exec.resultBytes();
+            dataSource = exec.dataSource();
+        } catch (TimeoutException timeout) {
+            outcome = ToolOutcome.TIMEOUT;
+            code = "5002";
+            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
+            resultBytes = null;
+            dataSource = null;
+        } catch (Exception unexpected) {
+            log.warn("工具执行未预期异常 tool=search_fault_manual :: {}", unexpected.getClass().getName());
+            outcome = ToolOutcome.BACKEND_FAIL;
+            code = "5000";
+            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            resultBytes = null;
+            dataSource = null;
+        }
+
+        ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
+                List.copyOf(ignoredIdentity));
+        audit(meta, null, dataSource, traceId, ctx, result, rawInputJson, originalKeys,
+                ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
+                effectiveDeadline, resultBytes, start);
+        return result;
+    }
+
+    private <T> T runWithDeadline(Callable<T> call, long deadlineMs) throws Exception {
+        Future<T> future = deadlineExecutor.submit(call);
         try {
             return future.get(deadlineMs, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
@@ -238,7 +352,8 @@ public class ToolExecutionService {
 
     // ---------------- 审计组装（required 9 键恒有值；可空键缺失留 null） ----------------
 
-    private void audit(ToolRiskMetadata meta, String actualToolNameOverride, String traceId,
+    private void audit(ToolRiskMetadata meta, String actualToolNameOverride, String dataSourceOverride,
+                       String traceId,
                        Map<String, Object> ctx,
                        ToolInvocationResult result, String rawInputJson, List<String> argKeys,
                        List<String> ignoredIdentityKeys, Long deadlineOverride,
@@ -248,7 +363,10 @@ public class ToolExecutionService {
         Object rawScope = ctx.get(ToolContextKeys.TOOL_CTX_PERMISSION_SCOPE);
         AuthContext auth = rawAuth instanceof AuthContext a ? a : null;
         Integer resultCount = switch (result.outcome()) {
-            case SUCCESS -> 1;
+            // D-47-001（R01 自扫修复）：T1 时代硬编码 SUCCESS→1 在 T2 多命中场景失真
+            // （3 条命中记成 1 条=审计计数谎报）。信封 resultCount 实取；T1 payload 无该键
+            // → path 缺失回落 1（单设备投影语义不变，零行为漂移）。
+            case SUCCESS -> successResultCount(result.payloadJson());
             case EMPTY -> 0;
             default -> null; // 失败场景 resultCount=null 不填 0（契约 null 纪律）
         };
@@ -271,7 +389,8 @@ public class ToolExecutionService {
                            : result.payloadJson().getBytes(StandardCharsets.UTF_8).length),
                 resultCount,
                 meta.dataOrigin(),
-                meta.dataSource(),
+                // D47-H7/D8：T2 记实际命中路（corpus|rag_vector_store），null 回落注册值（T1 不变）。
+                dataSourceOverride != null ? dataSourceOverride : meta.dataSource(),
                 deadlineOverride != null ? deadlineOverride : meta.deadlineMs(),
                 result.attempts(),
                 ignoredIdentityKeys,
@@ -307,6 +426,19 @@ public class ToolExecutionService {
             return list;
         }
         return node.isValueNode() ? mapper.convertValue(node, Object.class) : node.textValue();
+    }
+
+    /**
+     * SUCCESS 终态审计计数（D-47-001）：优先取载荷信封 resultCount（T2 命中数）；
+     * 无该键（T1 投影载荷）或解析异常回落 1——T1 单设备语义与既有样例逐字节不变。
+     */
+    private Integer successResultCount(String payloadJson) {
+        try {
+            JsonNode node = mapper.readTree(payloadJson).path("resultCount");
+            return node.isInt() ? node.asInt() : 1;
+        } catch (Exception e) {
+            return 1;
+        }
     }
 
     static String shortSha(String raw) {

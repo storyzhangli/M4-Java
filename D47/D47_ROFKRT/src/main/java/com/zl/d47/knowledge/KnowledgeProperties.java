@@ -18,4 +18,11 @@ public class KnowledgeProperties {
 
     /** 种子语料的 classpath 位置。 */
     private String corpusLocation = "knowledge/equipment-fault-corpus.json";
+
+    /**
+     * D47-T2 工具数据路（协议冻结键，H1 追加新键）：{@code corpus}（默认，确定性命中可证）
+     * 或 {@code rag_vector_store}（委托 RagRetrievalService，权限谓词路）。
+     * 非法取值按 corpus 处理并 WARN——服务端唯一来源，模型不可见不可传（additionalProperties=false）。
+     */
+    private String toolDataSource = "corpus";
 }

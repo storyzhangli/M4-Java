@@ -109,6 +109,9 @@ app:
       max-sources: ${AI_KNOWLEDGE_MAX_SOURCES:3}
       # 种子语料 classpath 位置
       corpus-location: knowledge/equipment-fault-corpus.json
+      # D47-T2 工具数据路（d47-protocol.json 冻结键，H1 仅追加）：corpus | rag_vector_store。
+      # 非法取值按 corpus 处理；模型不可见不可传（T2 Schema additionalProperties=false）。
+      tool-data-source: ${D47_TOOL_KB_SOURCE:corpus}
     # ------------------------------------------------------------------
     # 新增：文档导入（服务端校验、去重、基础解析）。
     # 与容器 multipart 限制分层；这里的限制在服务内独立生效，可环境变量覆盖。

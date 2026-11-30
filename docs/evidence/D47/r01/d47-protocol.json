@@ -1,0 +1,99 @@
+{
+  "protocol": "D47-R01 search_fault_manual 只读故障知识检索工具（one 线 M4-Java）",
+  "frozenAt": "2026-11-30 (P0 编码前)",
+  "baseline": {
+    "anchor": "32add4a",
+    "porcelain": 0,
+    "mainJava": 365,
+    "testJavaPreMigration": 0,
+    "endpoints": 57,
+    "toolPkgFiles": 13,
+    "d46ResidualLines": 0,
+    "d47Baseline": "148/148 F0E0S0（迁移 32 类后实测，r01-baseline.log；禁沿用 D46 交付值口径=本值系 D47 自跑）",
+    "compileFlag": "mvn -B -o test BUILD SUCCESS；javac [debug parameters release 21]（parent 默认开启，javap DeviceStatusTool MethodParameters=8）"
+  },
+  "gateResults": {
+    "KP1": "PASS-with-fix：夹具三清单初验断裂（fixture-truth.json 行 manifest=D46 时代哈希 40a021d0…，实际 2c138b6a…，骨架改名 d47-* 未回刷）→ FIX-D47-001 程序化重算该行，复验 manifestEntries=10/hashMismatch=0/物理名恒等；标识符残留=0；.gitattributes 补 D47 夹具行（授权项）后 -text 覆盖两类夹具目录",
+    "KP2": "PASS：corpus 离线实跑 chunks=8，三组真实故障词各 hits=3（DOC-CNC×3/DOC-SERVO×3/DOC-WORKORDER 主+SERVO 交叉，section/page/excerpt 全真实非空）；向量路 JDBC 只读：d47_vector_store exists=true rows=0，one_d47_vector_store exists=false → 向量端到端必 EMPTY（数据面归因，禁表述为权限生效）",
+    "KP3": "PASS：networknt json-schema-validator 2.0.0 draft2020-12 meta 校验通道现役（ToolInputValidator.validateSchemaAgainstMeta），T2 装载后 C06 实跑；零新增依赖",
+    "KP4": "已定改造面：ToolExecutionService L106 硬编码 T1 + L112 未知名分支 → 改 ToolRiskMetadata.of(toolName) 查表分派；T2 执行体返回自有 record（含 dataSourceLabel 第 7 组件），既有 DeviceStatusTool.ExecutionOutcome/ToolInvocationResult 零签名变更（audit 增私有 dataSourceOverride 参数）；X6×3+R03×4 锁中 unknownToolAuditNameFidelity 的 riskLevel 期望值由 R1→UNKNOWN（契约性升级裁决 CC-1，非弱化：名字忠实→元数据忠实）",
+    "KP5": "本文件即冻结件",
+    "KP6": "复裁结论（行为面实证，temp_docs 探针不入仓）：①编译标志实查——javap 实产物 MethodParameters=8、反射 isNamePresent=true（args/toolContext 真名保留）→ D46「仓内无 -parameters」归因**不成立**（parent 默认开启）；②MethodToolCallback 直装（builder+toolMethod，含/不含 ToolContext 形参两变体）record 形参绑定**均 NULL_ARGS（退化复现）**；③MethodToolCallbackProvider 非注解对象抛 No @Tool annotated methods found；④FunctionToolCallback .builder(name,BiFunction)+inputSchema(String)+inputType(record) schema 逐字节回读+绑定成功。唯一结论：**FunctionToolCallback 为本仓 1.1.8 唯一可靠装配路径**；禁注解式/MethodToolCallback 依据=行为性（形参 null 复现，与编译标志无关）+契约性（无 inputSchema(String) 逐字节入口）。D46 交付不回改，结论以本 KP6 为准"
+  },
+  "contractConsumption": {
+    "schemaSha256_T2": "fd51cb5a84afce85（D45 原文前 16 hex，1403B/33 行，$id=zl.d45 保留属 H4 预期）",
+    "schemaSource": "docs/evidence/D45/r01/schemas/search_fault_manual.schema.json → classpath d47/tools/ 逐字节副本",
+    "allowedFields": ["chunkId", "documentId", "section", "page", "excerpt", "similarity"],
+    "required": ["query"],
+    "queryBounds": "minLength 2 / maxLength 200",
+    "topKBounds": "min 1 / max 5，服务端 min(topK,5) 封顶",
+    "documentIdEnum": ["DOC-CNC-COOLING-001", "DOC-SERVO-TROUBLE-002", "DOC-WORKORDER-SPEC-003"],
+    "faultCodePattern": "^[A-Z0-9._-]{1,64}$",
+    "additionalProperties": false,
+    "descriptionVerbatim": "在设备故障手册语料中检索故障处置条目，返回手册摘录（含文档/章节/页码溯源）。"
+  },
+  "budget": {
+    "toolDeadlineMs_T2": 5000,
+    "maxToolCallsPerTurn": 4,
+    "maxToolRounds": 5,
+    "totalTurnBudget": 60000,
+    "dualToolInequality": "脚本现算：T1 5000 + T2 5000 = 10000 ≤ 60000；模型回合 2×(connect 3000+read 30000)=66000 名义上界由 MAX_TOOL_ROUNDS=5 与 maxToolCallsPerTurn=4 双闸收敛，工具总预算在 total 60000 内占 1/6——留 verify/budget-inequality.json 程序化留痕",
+    "retryDiscipline": "继承 FIX-5：第二枪只享剩余 deadline；TIMEOUT 不重试（retryOnReadTimeout=false）",
+    "maxSources_corpus": 3,
+    "topKVector": 5,
+    "cappedSemantics": "corpus 路实际上限=min(3, 命中数)（maxSources 于 KnowledgeRetrievalService 内生效）；rag 路=min(topK,5)；两路封顶不同属实现事实，文档写明",
+    "excerptCap": "SnippetExtractor.extract(excerpt, 400) UTF-16 口径（协议冻结值）",
+    "resultBytesCap": "6000B 出参载荷封顶（超限截断 results 并置 truncated=true 属越白名单？否——truncated 为信封位非 chunk 字段，白名单只约束 chunk 内字段；信封位登记 CC-3）",
+    "mvnTestBudget": "≤5（已用 1=迁移基线）",
+    "restartBudget": "≤4（R01 计划 0 次重启，链记录走测试态探针）",
+    "remoteCalls": "默认 0（DeepSeek 0/百炼 0/rerank 0/Token 0）；PG 仅只读 count（已执行 2 次连接=探测，零写）"
+  },
+  "routeAdjudication": {
+    "configKey": "app.ai.knowledge.tool-data-source: ${D47_TOOL_KB_SOURCE:corpus}（既有前缀追加新键，H1 允许；禁改既有键）",
+    "primary": "corpus → KnowledgeRetrievalService.search(query)（委托既有服务，Tool 类零注入 EmbeddingModel/VectorStore/SearchRequest/Reranker——H2 结构断言 C03）",
+    "ragBranch": "rag_vector_store → RagRetrievalService.retrieve(RagRetrievalQuery(query, min(topK,5), documentId, null, null, null))；FAILED→BACKEND_FAIL 5000 禁降级；EMPTY→EMPTY；命中→六字段映射 similarity=view.similarity 真值 null 如实",
+    "dataSourceLabel": "审计 dataSource 记实际命中路（corpus|rag_vector_store）；T1 维持 conversation_projection 不变",
+    "documentIdFilter_corpus": "corpus 路 documentId 命中后过滤（白名单枚举已由 Schema enum 前置，执行体内二次核对禁旁路）",
+    "faultCodeSemantics": "检索词拼接（schema description 原文：corpus chunk 无结构化 faultCode 列，为检索词而非等值过滤）——query+\" \"+faultCode 作 bigram 输入，documentId 过滤不变"
+  },
+  "auditContract": {
+    "metaDispatch": "ToolRiskMetadata.of(toolName)：GET_DEVICE_STATUS→T1；SEARCH_FAULT_MANUAL→T2；其余→UNKNOWN 常量（riskLevel/dataOrigin/dataSource=UNKNOWN，deadline=0 语义不适用记 meta deadline 缺省 5000 上登记）",
+    "CC-1": "unknown 工具审计元数据从 T1 面改为 UNKNOWN 面（H7『禁再默认取 T1』；同步改 R03FixVerificationTest.unknownToolAuditNameFidelity 期望值，属契约升级非弱化，name 忠实断言保留）",
+    "CC-2": "audit() 私有签名增 dataSourceOverride（不触公共面；T2 成功/空态覆写，null 回落 meta）",
+    "CC-3": "T2 出参信封位 {results[6字段], resultCount, truncated}——truncated 为信封布尔位，chunk 内字段严格 ⊆ allowedFields（C05 越界扫描面=chunk 对象）",
+    "attemptRetryCountConvergence_O-D46-5": "唯一口径：attempt=总执行枪数（含首枪，恒≥1）；retryCount=attempts-1 仅当 attempts>1，否则 null；两键恒等式 retryCount==attempt-1 or (attempt==1 and retryCount==null) 入 C15 断言",
+    "sixNotWritten": "参数原文/身份明文/完整消息/密钥/PII/上游异常细节维持 D46 纪律",
+    "authzMode": "恒有值（ENABLED/DISABLED）；A5 态 authzMode=DISABLED 且门禁跳过语义不变"
+  },
+  "permissions": {
+    "identitySource": "ToolContextKeys 受控键（AuthContext/PermissionScope 判型 fail-closed）；requireCurrent 语义在装配层 ctx 构造（既有 controlledContext），执行体零信任模型入参",
+    "corpusRouteHonesty": "KnowledgeChunk 无 tenant/dept/device 字段（实测 corpus tenant/visibility/dept 命中 0）→ corpus 路只能证【工具级门禁 DENY】+全域教学夹具；禁表述为片段级过滤已实现（熔断 5）",
+    "vectorRouteStructure": "片段级过滤结构证明=AccessPolicyService.vectorPredicate 三键（tenantId/deptId/deviceId）AND 组合 + andWithAccess 业务条件合并 + SearchRequest.filterExpression 于 similaritySearch 之前装配（Top-K 前下推，SimilaritySearchService L93-103 代码路径 + 测试捕获断言）；0 行表不能证行为面（熔断 6）"
+  },
+  "outcomeMapping": {
+    "NO_EVIDENCE": "EMPTY(200, errorCode=null, resultCount=0)",
+    "ACCESS_DENIED": "DENIED(200, 4030)",
+    "INVALID_ARGUMENT": "INVALID_ARGS(200, 4001)",
+    "RETRYABLE_ERROR": "BACKEND_FAIL(200, 5000) / TIMEOUT(200, 5002)",
+    "note": "D5 映射不改 ToolOutcome 枚举；EMPTY≠FAILED 双向锁（Y3/C09）"
+  },
+  "nonDefectsLocked": [
+    "不改 RagOrchestrator（D9）；不加 evidence-only 入口",
+    "T1 端点接线不做（O-D46-3，H5 端点恒等 57 优先）",
+    "query_maintenance_ticket/query_spare_part 执行体不启用（T4 永久 REJECT）",
+    "victools pin/依赖变更不做（H9，pom 零改动为权威证明）"
+  ],
+  "lessonsCarried": ["FIX-2→H7 meta 分派", "FIX-3→quote 全转义复用于 T2 序列化", "FIX-4→digest 键序无关继承", "FIX-5→重试剩余预算继承", "FIX-6→gitattributes 含 D47 夹具（本轮补）", "AssistantMessage.builder()", "测试键禁含 mock 子串", "Select-String 无 -Recurse（管道式）", "PG 凭据 PGVECTOR_DB_PASSWORD=$env:PG_VECTOR_PASSWORD（User 级，进程未继承）；host=192.168.200.153 user=postgres db=spring_ai", "EMPTY 用例选词教训：corpus 为 bigram 词面命中制，'冰箱滤芯'被误判 SUCCESS——必须全链路零重叠词（'企鹅滑雪板'，语料 grep 五词全 0 验证）", "Message.getMessageType()（1.1.8 无 getType()）", "audit 无 execute 四参重载（五参唯一入口）"],
+  "finalResults": {
+    "mvnTest": "3/5 已用（1=迁移基线 148/148；2=Z 组定向 21 跑 1 红=选词缺陷；3=全量）",
+    "fullSuite": "169/169 F0E0S0 BUILD SUCCESS（logs/D47/r01-full-1.log，2026-11-30 10:38）",
+    "newClasses": {"Z1FaultManualReuseTest": 3, "Z2FaultManualContractTest": 8, "Z3FaultManualAuthzSemanticsTest": 9, "Z4ChainRecordTest": 1},
+    "defectsFixedDuringR01": {
+      "FIX-D47-001": "d47 夹具 manifest fixture-truth 行哈希漂移（P0 阶段，已程序化重算）",
+      "D-47-001": "audit resultCount SUCCESS→1 硬编码系 T1 时代缺陷，T2 多命中失真——修复=信封取数 successResultCount（T1 payload 无该键回落 1 零漂移；Z4 断言审计计数=回注载荷 resultCount 同源）",
+      "CC-1": "R03FixVerificationTest L84 锁升级 R1→UNKNOWN 三键（契约升级登记，非弱化；toolName 忠实断言保留）"
+    },
+    "identityRecheck": "HEAD=32add4a 未动 / pom diff=0 / 端点=57 / tool 包 DDL·jdbc 引用=0 / 功能性 d46 残留=0（3 处为溯源注释） / 测试外 d47- 残留文件=0",
+    "budgetFinal": {"mvnTest": 3, "restart": 0, "remoteModelCalls": 0, "pgReadOnlyConnect": 2, "pgWrite": 0}
+  }
+}

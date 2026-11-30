@@ -33,4 +33,22 @@ public class ToolRegistry {
                 .inputType(DeviceStatusTool.DeviceStatusArgs.class)
                 .build();
     }
+
+    /**
+     * T2 装配（D47 R01）：与执行体委托<b>同一入口</b> {@link FaultManualSearchTool#search}
+     * （C12 双入口等价的结构前提）；inputSchema=D45 T2 原文逐字节（C04）。
+     * KP6 复裁：FunctionToolCallback 为本仓 1.1.8 唯一可靠装配路径（MethodToolCallback
+     * 形参绑定 null 已行为复现，且编译标志实测开启仍复现——归因与标志无关）。
+     */
+    @Bean
+    public ToolCallback faultManualSearchToolCallback(FaultManualSearchTool faultManualSearchTool) {
+        return FunctionToolCallback
+                .<FaultManualSearchTool.FaultManualArgs, FaultManualSearchTool.SearchOutcome>builder(
+                        ToolNames.SEARCH_FAULT_MANUAL,
+                        (args, context) -> faultManualSearchTool.search(args, context))
+                .description(ToolDefinitionFactory.T2_DESCRIPTION)
+                .inputSchema(ToolDefinitionFactory.rawT2Schema())
+                .inputType(FaultManualSearchTool.FaultManualArgs.class)
+                .build();
+    }
 }

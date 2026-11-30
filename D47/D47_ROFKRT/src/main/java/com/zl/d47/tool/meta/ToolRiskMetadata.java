@@ -45,4 +45,48 @@ public record ToolRiskMetadata(String toolName,
     public boolean isAllowedField(String field) {
         return allowedFields.contains(field);
     }
+
+    /**
+     * T2 实例：D45 catalog search_fault_manual 逐字冻结值（R1/NONE/AVAILABLE/5000/六字段）。
+     * dataSource 常量为审计回落位——D47 H7/D8 裁决：实际命中路（corpus|rag_vector_store）
+     * 由执行体结果覆写（audit dataSourceOverride），禁串 T1 值。
+     */
+    public static final ToolRiskMetadata T2_FAULT_MANUAL = new ToolRiskMetadata(
+            "search_fault_manual",
+            "R1",
+            "NONE",
+            "AVAILABLE",
+            "corpus",
+            5000L,
+            List.of("chunkId", "documentId", "section", "page", "excerpt", "similarity"),
+            "检索结果逐 chunk PermissionScope.matches(chunkTenant, chunkDept, chunkDevice) 过滤"
+                    + "（第三→第四消费点同代数）");
+
+    /**
+     * 未注册/未实装工具名的审计元数据（D47 §3.3/CC-1：元数据记 UNKNOWN，
+     * <b>禁再默认取 T1 面</b>——D46 FIX-2 只修了名字忠实，本轮补元数据忠实）。
+     */
+    public static final ToolRiskMetadata UNKNOWN_METADATA = new ToolRiskMetadata(
+            "unknown",
+            "UNKNOWN",
+            "UNKNOWN",
+            "UNKNOWN",
+            "UNKNOWN",
+            5000L,
+            List.of(),
+            "未注册工具名：无授权元数据，显式 BACKEND_FAIL 5000，审计仅名字忠实");
+
+    /**
+     * 按实际 toolName 查表分派（H7 必修：替代 ToolExecutionService 的 T1 硬编码）。
+     * T1/T2 → 注册实例；其余 → {@link #UNKNOWN_METADATA}（调用方负责把实际名记入审计）。
+     */
+    public static ToolRiskMetadata of(String toolName) {
+        if (T1_DEVICE_STATUS.toolName().equals(toolName)) {
+            return T1_DEVICE_STATUS;
+        }
+        if (T2_FAULT_MANUAL.toolName().equals(toolName)) {
+            return T2_FAULT_MANUAL;
+        }
+        return UNKNOWN_METADATA;
+    }
 }
