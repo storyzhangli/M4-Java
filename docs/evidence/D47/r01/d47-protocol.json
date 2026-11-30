@@ -95,5 +95,30 @@
     },
     "identityRecheck": "HEAD=32add4a 未动 / pom diff=0 / 端点=57 / tool 包 DDL·jdbc 引用=0 / 功能性 d46 残留=0（3 处为溯源注释） / 测试外 d47- 残留文件=0",
     "budgetFinal": {"mvnTest": 3, "restart": 0, "remoteModelCalls": 0, "pgReadOnlyConnect": 2, "pgWrite": 0}
+  },
+  "r02ScanRound": {
+    "date": "2026-11-30",
+    "trigger": "用户指令：扫描已迭代 D47 修复缺陷（基线 c04dd4c）",
+    "defects": {
+      "DEFECT-1": {
+        "severity": "重大（应用不可启动）",
+        "finding": "ToolExecutionService 在 R01 追加 5 参构造后成为多构造器 @Component 且未标注首选——Spring 回退无参构造，spring-boot:run 实测 NoSuchMethodException: <init>()，APPLICATION FAILED TO START",
+        "rootCause": "Spring 仅唯一构造器时自动注入；多候选必须 @Autowired。测试面全绿（169/169）因单测手动 new，容器接线零覆盖——回归绿≠接线绿",
+        "fix": "5 参构造加 @Autowired + 注释登记；4 参测试重载保留",
+        "verification": "重跑 spring-boot:run：Tomcat 9090 Started in 5.707s；GET /api/v1/prompt-templates=200（MySQL 路活）；@Bean 急语义=T1/T2 ToolCallback 装配实证；端口释放复验 0 监听"
+      }
+    },
+    "evidenceGapsClosed": {
+      "A2/A4": "Z5InjectionDefenseTest 3 用例（注入 query 作数据不回显整句 + 执行体零 prompt 组装面结构锁 + contextBlock 话术/[S1] 编号/数据保留断言）",
+      "C13": "端点 57 + ADMIN 守卫分布逐文件快照恒等 + FormalTicketPort tool 包内=0（任务书字面「22 ADMIN」与 D45 实盘不符：表内 ADMIN 标记 26 行/守卫定义 8/调用站点 39——口径漂移登记，以可复算结构锁替代）"
+    },
+    "nonDefects": [
+      "T2 对模型不可见=裁决内（main 码零 new ToolTurnRequest，端点接线 O-D46-3 范围外；spring-ai chat-client autoconfigure 仅聚合 ToolCallbackProvider Bean，main 码无 Provider=无漂移通道）",
+      "audit DENIED 态 dataSource 回落注册值：CC-2 已登记语义，非缺陷",
+      "Z5 首跑 1 红=「系统提示词」四字撞语料合法词面（测试选词过宽，收紧为完整注入句式断言；主码无责）"
+    ],
+    "hardeningCarryover": "D48 端点接线前禁建包裹 ToolRegistry Bean 的 ToolCallbackProvider（否则 T2 未授权暴露模型面）；@Component 类构造器增改必须启动冒烟（建议 D48 加轻量 context smoke profile）",
+    "budget": {"mvnTest": "3/3（全量首跑 1 红=Z5 选词 / Z5 定向 / 终全量 172/172）", "restart": "2/4（首跑=缺陷实证、二跑=修复复验，同事件修复循环不计探索）", "remoteModelCalls": 0, "pgConnect": 0},
+    "finalSuite": "172/172 F0E0S0（logs/D47/r02-full-2.log）"
   }
 }

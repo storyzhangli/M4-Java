@@ -14,6 +14,7 @@ import com.zl.d47.tool.meta.ToolRiskMetadata;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.model.ToolContext;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -69,6 +70,10 @@ public class ToolExecutionService {
         this(deviceStatusTool, null, validator, auditRecorder, accessProperties);
     }
 
+    // D47-R02 DEFECT-1 修复：R01 追加 5 参构造后本类成为多构造器 @Component——Spring 仅在
+    // <b>唯一</b>构造器时自动选用，多候选无标注则回退找无参构造（NoSuchMethodException，启动崩）。
+    // 单测面手动 new 不受影响，故 169/169 全绿未能暴露——容器接线必须 @Autowired 显式首选。
+    @Autowired
     public ToolExecutionService(DeviceStatusTool deviceStatusTool,
                                 FaultManualSearchTool faultManualSearchTool,
                                 ToolInputValidator validator,
