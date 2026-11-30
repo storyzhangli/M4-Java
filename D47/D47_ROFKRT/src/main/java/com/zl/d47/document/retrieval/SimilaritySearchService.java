@@ -1,6 +1,7 @@
 package com.zl.d47.document.retrieval;
 
 import com.zl.d47.access.AccessPolicyService;
+import com.zl.d47.access.AuthContext;
 import com.zl.d47.document.embedding.config.EmbeddingProperties;
 import com.zl.d47.document.embedding.support.VectorValidator;
 import com.zl.d47.document.retrieval.dto.SimilarityMatchView;
@@ -66,12 +67,39 @@ public class SimilaritySearchService {
     }
 
     /**
-     * 执行相似度检索。
+     * 执行相似度检索（请求线程同步链路：身份经 AuthContextHolder 隐式获取）。
      *
      * @param request 检索请求（已通过 Bean Validation，服务层再做权威归一与 fail-closed 校验）
      * @return 检索结果视图
      */
     public SimilaritySearchResultView search(SimilaritySearchRequest request) {
+        return doSearch(request, null);
+    }
+
+    /**
+     * R03（R03-02）：显式身份重载——<b>虚拟线程/异步链路唯一合法入口</b>。
+     *
+     * <p>身份闭环：HTTP 过滤器 → AuthContext 不可变快照 → ToolContext 受控键 → 虚拟线程闭包
+     * → 本参数。内部<b>零</b> {@code AuthContextHolder} 读取（虚拟线程不继承 inheritable
+     * ThreadLocal，JEP 444，隐式获取必 CONTEXT_MISSING）。fail-closed 双闸：
+     * ①authContext=null → CONTEXT_MISSING；②显式身份即 enabled 链路，权限服务缺席 →
+     * POLICY_BROKEN（绝不退回无权限过滤检索）。谓词仍复用
+     * {@link AccessPolicyService#andWithAccess} 单一代数源，Top-K 之前下推。</p>
+     */
+    public SimilaritySearchResultView search(SimilaritySearchRequest request, AuthContext authContext) {
+        if (authContext == null) {
+            throw new com.zl.d47.access.AccessDeniedException(
+                    com.zl.d47.access.AccessDeniedException.Reason.CONTEXT_MISSING);
+        }
+        if (accessPolicyProvider.getIfAvailable() == null) {
+            // 显式身份=声明处于权限链路内；权限 Bean 缺席属不变式破坏，禁降级为无过滤检索（任务书 R03 §5.3-6）
+            throw new com.zl.d47.access.AccessDeniedException(
+                    com.zl.d47.access.AccessDeniedException.Reason.POLICY_BROKEN);
+        }
+        return doSearch(request, authContext);
+    }
+
+    private SimilaritySearchResultView doSearch(SimilaritySearchRequest request, AuthContext explicitAuth) {
         long totalStart = System.nanoTime();
         String query = normalizeQuery(request.getQuery());
         int topK = normalizeTopK(request.getTopK());
@@ -92,13 +120,18 @@ public class SimilaritySearchService {
                 .topK(topK)
                 .similarityThreshold(threshold);
         // P3（H4）：权限谓词在 Top-K 之前与业务过滤 AND 组合下推；
-        // enabled 时无服务端上下文 → requireCurrent 抛 AccessDeniedException（H3/H5 fail-closed，
-        // 不会被本方法吞掉——此处无 catch）；disabled 时 policy=null，与原逻辑逐语句一致。
+        // 同步路（explicitAuth=null）：enabled 时无服务端上下文 → requireCurrent 抛
+        //   AccessDeniedException（H3/H5 fail-closed，本方法无 catch 不外吞）；
+        //   disabled 时 policy=null，与原逻辑逐语句一致（C05 零差异）。
+        // 显式路（explicitAuth≠null，R03）：谓词身份=入参快照，policy 非空已在前置双闸校验，
+        //   零 Holder 依赖——虚拟线程内可用（A1 测试锁）。
         Filter.Expression business = filtered ? buildFilterExpression(request) : null;
         AccessPolicyService policy = accessPolicyProvider.getIfAvailable();
-        Filter.Expression effective = policy == null
-                ? business
-                : policy.andWithAccess(business, policy.requireCurrent());
+        Filter.Expression effective = explicitAuth != null
+                ? policy.andWithAccess(business, explicitAuth)
+                : policy == null
+                        ? business
+                        : policy.andWithAccess(business, policy.requireCurrent());
         if (effective != null) {
             builder.filterExpression(effective);
         }

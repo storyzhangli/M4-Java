@@ -98,6 +98,14 @@ public class FaultManualSearchTool {
         this.ragRetrievalService = ragRetrievalService;
         this.properties = properties;
         this.accessProperties = accessProperties;
+        // R03-03：权限体系开启但数据路仍为 corpus=「正式 RAG 权限链未启用」的配置组合——
+        // 不静默：WARN 留痕（corpus 无片段级权限维度，只能证工具级门禁，两路证据不可互替）
+        if (accessProperties.isEnabled()
+                && !KnowledgeProperties.SOURCE_RAG.equals(properties.getToolDataSource())) {
+            log.warn("ACCESS_ENABLED=true 但 tool-data-source={} —— T2 正式 RAG 权限检索链未启用，"
+                    + "当前为离线辅助链（验收需显式 D47_TOOL_KB_SOURCE=rag_vector_store）",
+                    properties.getToolDataSource());
+        }
     }
 
     /**
@@ -114,10 +122,19 @@ public class FaultManualSearchTool {
             return failure(ToolOutcome.DENIED, String.valueOf(accessProperties.getDenyCode()),
                     "缺少或非法的服务端授权上下文（fail-closed）", null, true);
         }
+        // R03（R03-02）：可信身份快照从受控键取出后<b>显式</b>下传检索链——虚拟线程内
+        // 禁止任何 AuthContextHolder 隐式读取（JEP 444）；disabled 开发态 auth=null 走上游旧重载
+        AuthContext auth = rawAuth instanceof AuthContext a ? a : null;
 
         String route = SOURCE_RAG.equals(properties.getToolDataSource()) ? SOURCE_RAG : SOURCE_CORPUS;
         try {
-            return SOURCE_RAG.equals(route) ? viaRag(args, route) : viaCorpus(args, route);
+            return SOURCE_RAG.equals(route) ? viaRag(args, route, auth) : viaCorpus(args, route);
+        } catch (com.zl.d47.access.AccessDeniedException denied) {
+            // R03-02b（任务书 R03 §8）：授权拒绝= DENIED 4030 语义，
+            // 绝不折叠进下方 BACKEND_FAIL 5000（伪装后端故障=掩盖授权失败），也禁降级 EMPTY
+            log.warn("知识检索授权拒绝 reason={}", denied.reason());
+            return failure(ToolOutcome.DENIED, String.valueOf(accessProperties.getDenyCode()),
+                    "缺少或非法的服务端授权上下文（fail-closed）", null, true);
         } catch (Exception ex) {
             // Y3：后端异常=BACKEND_FAIL 5000 族，禁降级全表/禁冒充 EMPTY（熔断 2/6）
             log.warn("知识检索执行异常 route={} :: {}", route, ex.getClass().getSimpleName());
@@ -149,10 +166,20 @@ public class FaultManualSearchTool {
         return succeed(rows, route);
     }
 
-    /** 向量路：委托 RagRetrievalService（谓词在其内部 Top-K 前下推；FAILED 不降级）。 */
-    private SearchOutcome viaRag(FaultManualArgs args, String route) {
-        RagRetrievalResult result = ragRetrievalService.retrieve(new RagRetrievalQuery(
-                args.query(), capTopK(args.topK()), args.documentId(), null, null, null));
+    /**
+     * 向量路：委托 RagRetrievalService（谓词在其内部 Top-K 前下推；FAILED 不降级）。
+     *
+     * <p>R03：auth 非空（enabled 生产/验收链，含虚拟线程）走<b>显式身份重载</b>；
+     * auth=null 仅可能出现在 disabled 开发态——无服务端身份可传，退旧重载保持 H1 零差异。
+     * 链内授权拒绝（CONTEXT_MISSING/POLICY_BROKEN）由 search() 的 AccessDeniedException
+     * 分支映射 DENIED，不落 BACKEND_FAIL。</p>
+     */
+    private SearchOutcome viaRag(FaultManualArgs args, String route, AuthContext auth) {
+        RagRetrievalQuery query = new RagRetrievalQuery(
+                args.query(), capTopK(args.topK()), args.documentId(), null, null, null);
+        RagRetrievalResult result = auth != null
+                ? ragRetrievalService.retrieve(query, auth)
+                : ragRetrievalService.retrieve(query);
         if (result.status() == RetrievalStatus.FAILED) {
             return failure(ToolOutcome.BACKEND_FAIL, "5000", "知识检索服务暂不可用", route, false);
         }
