@@ -110,7 +110,10 @@ app:
       # 种子语料 classpath 位置
       corpus-location: knowledge/equipment-fault-corpus.json
       # D47-T2 工具数据路（d47-protocol.json 冻结键，H1 仅追加）：corpus | rag_vector_store。
-      # 非法取值按 corpus 处理；模型不可见不可传（T2 Schema additionalProperties=false）。
+      # R03-03：封闭值域——未知取值启动 fail-fast（KnowledgeProperties.validate，禁静默降级 corpus 冒充）。
+      # corpus=离线确定性辅助链（仅测试/离线配置）；正式 RAG 验收配置必须显式
+      # D47_TOOL_KB_SOURCE=rag_vector_store 且 ACCESS_ENABLED=true（D47-01 §配置矩阵，任务书 R03 §6.3）。
+      # 模型不可见不可传（T2 Schema additionalProperties=false）。
       tool-data-source: ${D47_TOOL_KB_SOURCE:corpus}
     # ------------------------------------------------------------------
     # 新增：文档导入（服务端校验、去重、基础解析）。
