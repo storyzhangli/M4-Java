@@ -120,5 +120,30 @@
     "hardeningCarryover": "D48 端点接线前禁建包裹 ToolRegistry Bean 的 ToolCallbackProvider（否则 T2 未授权暴露模型面）；@Component 类构造器增改必须启动冒烟（建议 D48 加轻量 context smoke profile）",
     "budget": {"mvnTest": "3/3（全量首跑 1 红=Z5 选词 / Z5 定向 / 终全量 172/172）", "restart": "2/4（首跑=缺陷实证、二跑=修复复验，同事件修复循环不计探索）", "remoteModelCalls": 0, "pgConnect": 0},
     "finalSuite": "172/172 F0E0S0（logs/D47/r02-full-2.log）"
+  },
+  "r03ScanRound": {
+    "round": "R03（Tool Calling 权限链路与会话隔离修复，任务书 §1-§17）",
+    "date": "2026-11-30",
+    "baseline": "891d530（R02 终提交）",
+    "defectsFixed": {
+      "R03-01": "P0 T1 跨用户会话读取：rebuildProjection 读取前 requireOwnedSession（X2/X3 never() getContextWindow 锁）@1e27ddb",
+      "R03-02": "P0 虚拟线程身份丢失（双处 requireCurrent）：retrieve/search 显式 AuthContext 重载+viaRag 委托，A1=Holder 污染反证夹具 @7c2197e",
+      "R03-02b": "P1 AccessDeniedException 被 catch(Exception) 吞成 5000：DENIED 4030 单独分支（A3）@7c2197e",
+      "R03-03": "P1 tool-data-source 静默降级：@PostConstruct 值域封闭 fail-fast + enabled&corpus WARN + yml 注释同步 @7c3f730",
+      "R03-04": "P1 证据缺口：M1-M10 矩阵 @c3b4a85 + 真 PG topK=1 差分 preTopKProof=PASS @0d5bf4e",
+      "R03-05": "P1 证据缺口：真实 deepseek-flash E2E PASS（modelCalls=2，诱饵行/短语零泄漏，审计 22 键，Key 零入档）@0d5bf4e"
+    },
+    "nonDefectRulings": [
+      "R03-06 FTC 直连执行体判非缺陷：internalToolExecutionEnabled=false 硬编码 + 循环显式 execute(L305-307) + 无 ToolCallbackProvider Bean；回退点由 ToolCallbackBoundaryGuardTest G1/G2 锁定",
+      "R03-01b disabled 态无 owner 可校验=H1 契约登记",
+      "E2E 首轮 modelCalls=3=模型拆双检索行为波动，闸覆盖正确",
+      "r01 evidence 五文件 M 态=ToolAuditSamplesTest/D47ContractConsumptionTest 重算回写设计，keysPerSample=22 补记（one 线台账列数口径 22，两线记录中 21 为混线误值）"
+    ],
+    "acceptance": "R1-R20 全 PASS（四态表见 iteration_records/D47_state_R03.md §2）；安全硬门槛 R2/R3/R4/R5/R6/R9/R10/R11/R12 PASS；R18/R19 真实臂 PASS 非 NOT RUN",
+    "frozenUnchanged": "denyCode 4030/5000/4001/5002、TOP_K_CAP=5、EXCERPT=400、RESULT_BYTES=6000、六字段白名单、DOCUMENT_ID 三值、schemaSha16=fd51cb5a84afce85——R03 零回改",
+    "budget": {"mvnTest": "6（计划≤4，+2 如实登记：guard 追加重全量+编译错定向）", "restart": "1/2", "remoteModelCalls": "5/6", "pgConnect": "5（计划≤4，+1=E2E 取证重跑）", "onlineSchemaWrite": 0},
+    "finalSuite": "194/194 F0E0S0（logs/D47/r03-full-2.log）=172 沿袭+22 新增",
+    "commits": "1e27ddb→7c2197e→7c3f730→c3b4a85→0d5bf4e→⑥docs（含本 state/protocol，SHA 见 commit-record 与汇报）",
+    "carryover": "D48：端点接线（chatWithTools HTTP 入口）后重跑 R03-06 复核+Provider 禁令评审；context smoke 固化；.gitattributes D47 路径补齐；正式 RAG 三态验收配置进 CI（config-review §2）"
   }
 }
