@@ -21,7 +21,8 @@ import java.util.Map;
  * T1 只读设备状态投影<b>执行体</b>（首个 Spring AI 工具实现，D45 契约原样消费）。
  *
  * <p>职责边界（X2「不进执行体」裁决）：Schema 校验/身份剥离/摘要审计属<b>边界层</b>
- * {@link ToolExecutionService}；本类只做②权限裁决→③投影重建→④白名单出参→⑤EMPTY/⑥fail-closed。
+ * {@link ToolExecutionService}；本类只做②权限裁决→②b会话归属校验（R03 追加，读取历史前，
+ * 复用 {@code requireOwnedSession} 单一规则源）→③投影重建→④白名单出参→⑤EMPTY/⑥fail-closed。
  * 违规输入在到达本类之前已被拒（spy 计数=0 可证）。</p>
  *
  * <p><b>装配（H9）</b>：无 {@code @Tool} 注解（注解式退化 arg0，§3.6 禁用）；由
@@ -82,6 +83,24 @@ public class DeviceStatusTool {
             if (!visible) {
                 return failure(ToolOutcome.DENIED, String.valueOf(accessProperties.getDenyCode()),
                         "设备不在调用方可见域", false);
+            }
+        }
+
+        // R03-P0（R03-01）：读取历史窗口<b>之前</b>校验会话归属——身份只取服务端 AuthContext
+        // （H2，enabled 态上方判型已保证 auth 非空），owner 校验复用 ChatHistoryService
+        // 既有 requireOwnedSession（单一归属规则源，禁另写一套）；不存在/非归属同一异常
+        // 同一拒绝语义，天然不泄漏会话存在性。授权拒绝在此直接落 DENIED，<b>绝不</b>落
+        // 下方 catch(Exception)→BACKEND_FAIL 或被冒充 EMPTY（任务书 R03§4.2 第 7 条）。
+        if (enabled) {
+            Object rawSessionId = ctx.get(ToolContextKeys.TOOL_CTX_SESSION_ID);
+            String ownedProbe = rawSessionId instanceof String s && !s.isBlank() ? s : null;
+            if (ownedProbe != null) {
+                try {
+                    historyService.requireOwnedSession(auth.userId(), ownedProbe);
+                } catch (IllegalArgumentException ownershipDenied) {
+                    return failure(ToolOutcome.DENIED, String.valueOf(accessProperties.getDenyCode()),
+                            "会话不存在或无权访问", false);
+                }
             }
         }
 
