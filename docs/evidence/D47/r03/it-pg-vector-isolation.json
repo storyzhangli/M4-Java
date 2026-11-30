@@ -1,0 +1,12 @@
+{
+  "unfilteredOrder": "[IT-B1, IT-A1, IT-A4, IT-M5, IT-A2]",
+  "userAVisible": "[IT-A1]",
+  "userBVisible": "[IT-B1]",
+  "adminAVisible": "[IT-A1, IT-A4, IT-A2]",
+  "top2Unfiltered": "[IT-B1, IT-A1]",
+  "top1FilteredUserA": "[IT-A1]",
+  "preTopKProof": "{invisibleRowLeadsGlobalOrder=true, filteredTopK1ReturnsVisibleRow=true, conclusion=PASS: 全局首位为不可见行，topK=1 过滤检索仍返回 A1——后处理过滤在此配置下必为 EMPTY，非空 ⇔ 谓词在 SQL WHERE（LIMIT 之前）生效}",
+  "isolation": "{M5_missingTenantDenied=true, R12_device=true, R11_dept=true, R10_tenant=true, adminSameTenantBypass=true}",
+  "cleanupDeletedRows": "5",
+  "result": "PASS",
+}

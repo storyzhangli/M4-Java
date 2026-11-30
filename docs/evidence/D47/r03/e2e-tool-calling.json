@@ -1,0 +1,24 @@
+{
+  "apiKey_present" : true,
+  "apiKey_length" : 35,
+  "prompt" : "请查询数控设备冷却系统发生泄漏时的故障处理手册，返回具体的处理建议和来源页码。",
+  "mode" : "deepseek",
+  "mocked" : false,
+  "elapsedMs" : 5095,
+  "modelCalls" : 2,
+  "toolCallsFromModel" : [ "search_fault_manual {\"query\": \"数控设备冷却系统泄漏故障处理方法\", \"documentId\": \"DOC-CNC-COOLING-001\", \"topK\": 5}" ],
+  "toolResponsesToModel" : [ "{\"results\":[{\"chunkId\":\"ebbb59ac-b807-48d4-a5de-ea107074d3d4\",\"documentId\":\"DOC-CNC-COOLING-001\",\"section\":\"R03-E2E\",\"page\":7,\"excerpt\":\"数控设备冷却系统泄漏处理：先关闭供液阀，检查管路接头渗漏点，补充冷却液后复位报警，观察压力恢复。\",\"similarity\":0.4103325605392456}],\"resultCount\":1,\"truncated\":false,\"dataSource\":\"rag_vector_store\"}" ],
+  "retrievedChunkIds" : [ "E2E-A1" ],
+  "finalAnswer_excerpt" : "## 检索结果\n\n**手册来源**：DOC-CNC-COOLING-001 —《数控设备冷却系统手册》，章节 R03-E2E，**第 7 页**\n\n**故障处理建议（冷却系统泄漏）**：请按以下顺序执行：\n\n1. **关闭供液阀**：先切断泄漏支路的冷却液供应，防止持续喷溅；\n2. **检查管路接头渗漏点**：逐个排查管接头、密封面，确认泄漏位置；\n3. **补充冷却液**：修复泄漏后，按规格补足液位；\n4. **复位报警**：清除冷却系统的低压、液位类报警；\n5. **观察压力恢复**：启动后观察系统压力是否回到正常区间，确认泄漏已经排除。\n\n> **检索说明**：本次在 DOC-CNC-COOLING-001 范围内检索，共命中 **1 条**条目；结果没有截断，也没有其他相关章节。该条目没有给出更细的步骤，例如接头扭矩值、冷却液牌号、目标压力范围。如果现场需要这些数值，建议查阅该手册第 7 页的原文，或者提供具体故障码后我再做定向检索。",
+  "chainAuditLines" : [ "INFO {\"event\":\"TOOL_CALL\",\"traceId\":\"trace-e2e-r03\",\"requestId\":null,\"toolName\":\"search_fault_manual\",\"riskLevel\":\"R1\",\"authzMode\":\"ENABLED\",\"callerUser\":\"u-3a7e6e3b2849\",\"callerTenant\":\"T-A\",\"effectiveScopeDigest\":\"fe59be81c586\",\"argsDigest\":\"79d3c59963c9\",\"argKeys\":[\"query\",\"documentId\",\"topK\"],\"outcome\":\"SUCCESS\",\"errorCode\":null,\"durationMs\":111,\"resultBytes\":383,\"resultCount\":1,\"dataOrigin\":\"…" ],
+  "assertions" : {
+    "crossTenantRowNeverRetrieved" : true,
+    "R18_toolSelectedByModel" : true,
+    "finalAnswerFreeOfBaitPhrase" : true,
+    "toolResultReturnedToModel" : true,
+    "finalAnswerTopical" : true
+  },
+  "result" : "PASS",
+  "cleanupDeletedRows" : 3,
+  "tableRemainingRows" : 0
+}
