@@ -49,7 +49,7 @@ D48 需求（T3 只读工单查询与详情工具）已在**零建表、零契�
 | 组 | 用例 | 态 |
 |---|---|---|
 | C | C-01 Schema 逐字节+SHA / C-02+06 元数据忠实 / C-03 anyOf 空参 4001 / C-04 additionalProperties+七禁剥离 / C-05 pattern 三臂 / EXT-3 七禁快照 / 装配面三键 | **PASS ×7** |
-| A | A-01 同用户跨会话 / A-02·KP7 跨用户 4030+never / A-03 跨租户禁部分结果 / A-04 伪造身份剥离 / **A-05 Filter 层无 token fail-closed** | **PASS ×4**；A-05 沿袭迁移件受控臂，HTTP 真臂=**NOT RUN**（ACCESS_ENABLED=false + 代际凭据表未建） |
+| A | A-01 同用户跨会话 / A-02·KP7 跨用户 4030+never / A-03 跨租户禁部分结果 / A-04 伪造身份剥离 / **A-05 Filter 层无 token fail-closed** | **PASS ×4（A-01~A-04）**；A-05 受控臂=迁移件 PASS（沿袭），HTTP 生产真臂=**NOT RUN**（ACCESS_ENABLED=false + 代际凭据表未建）——四态诚实：受控 PASS≠生产 PASS（R02 口径修正：原文「PASS ×4」未区分 A-05 双臂） |
 | Y | Y-01 EMPTY+200 / Y-02 NOT_FOUND 分证 / Y-03 非法 ref 4001 / Y-04 总闸+子闸 / Y-05 重试 attempts+retryCount 忠实 / Y-05b TIMEOUT 不重试 / Y-06 DISABLED / Y-07 脱敏 / Y-08 缺省 / Y-09 敏感零命中 / Y-10 六不写 | **PASS ×11** |
 | 矩阵 | T3 72 格逐格重放（真 PermissionScope 代数）+ 执行链 DENY 4030 | **PASS ×2**（mismatch=0，ALLOW=13，跨租户 ALLOW=0） |
 | 冒烟 | KP6 三态（未设/false/true 各启一次）+ 端点 200 + 端口清理 | **PASS ×3** |

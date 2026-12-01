@@ -24,8 +24,10 @@
 | 键 | 值/语义 | 锚 |
 |---|---|---|
 | ticketRef | `CAND-`+sha256(symptomSummary\|deviceModel\|faultCode 规范化)前 12hex，仅本会话寻址 | 用例 D4（确定性/形态/碰撞三断言） |
-| ticketRefType | 恒 `SESSION_PROJECTION`（禁称 ticketId） | 出参 L228/L238 |
-| projectionType | `SESSION_CANDIDATES`（列表）/ `TICKET_REF`（详情） | 出参 L211/L226 |
+| ticketRefType | 恒 `SESSION_PROJECTION`（禁称 ticketId） | 出参 L233/L243（R02 修后行号） |
+| projectionType | `SESSION_CANDIDATES`（列表）/ `TICKET_REF`（详情） | 出参 L216/L231（R02 修后行号） |
+| formalTicket | 恒 `false`（H7 反冒充声明位：候选投影非正式工单，随详情/列表条目双出） | 出参 L234/L244 |
+| truncated | 列表视图显式截断位（命中数 > MAX_VIEW_ITEMS=20 时 `true`，保留最新 20 条，禁静默丢尾） | 计算 L206 / 出参 L217 |
 | resultCount / reason / note | 信封位（EMPTY 四 reason 区分） | Y-01/Y-02 用例 |
 
 ## 出参禁出面（Y-09 用例锁）

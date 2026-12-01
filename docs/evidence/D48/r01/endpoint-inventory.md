@@ -43,7 +43,7 @@
 | one\web\OneVectorIndexController | L65 | `policy.requireAdmin(context)` |
 | prompt\PromptTemplateController | L57 | 同上 |
 
-**policy.requireAdmin 直接调用点=9 处（7 文件）+ PgVector 包装内 1 处 = 10 处策略触达；包装方法自身调用 3 处。**
+**policy.requireAdmin 调用点=8 处（8 文件，含 PgVectorController 私有包装体内 L44 一处；包装定义 L41）；端点实际受 ADMIN 策略门数=7 直接调用端点 + 3 经包装端点（L53/L62/L71）=10 处。**（R02 勘误：本行 R01 原文「直接调用点 9 处（7 文件）+1=10」为算术失准——8 文件各仅 1 处调用，直接端点=7。）
 
 ## 3. 偏差登记（禁历史数字断言，H8）
 

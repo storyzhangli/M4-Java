@@ -30,7 +30,7 @@
     "D5": "confidenceLevel 双源（ClarificationService.resolveLevel）不可得=显式缺省+missingInformation 标注；实测枚举无 LOW（任务书文本含 LOW=口径漂移登记）",
     "D6": "app.tool.t3.enabled: ${D48_TOOL_T3_ENABLED:false}；false=DISABLED 显式回断先于身份检查与读取",
     "D7": "T3 Schema 逐字节迁入 classpath tools/；T4 未顺手迁入（最小改动）",
-    "D8": "端点 57 + requireAdmin 调用点 8 文件/直接调用 9+1 处（任务书 5 文件清单不全，另证 HybridKeyword49/OneVector65/PromptTemplate57——漂移登记）；历史数字禁断言",
+    "D8": "端点 57 + requireAdmin 调用点 8 处/8 文件（其中 1 处位于 PgVector 私有包装 L44，包装定义 L41、端点包装调用 L53/L62/L71 → ADMIN 门端点=7 直接+3 间接=10）（R02 勘误：R01 原文「直接 9+1」算术失准；任务书 5 文件清单不全，另证 HybridKeyword49/OneVector65/PromptTemplate57——漂移登记）；历史数字禁断言",
     "D9": "ToolExecutionService 实装判定=Map<String,ToolInvoker> 注册表（L73/L114-120）；T1 内联体逐语句抽 executeDeviceStatus；表外名显式 BACKEND_FAIL+审计忠实名",
     "D10": "T3 同轮子上限=3；证明式 30000+(3*8000+1*5000)=59000<=60000（余量1000）；第4次 5002 显式拒绝并审计（sameToolSubCapFourthCallDenied）；双工具名算术否决留痕：30000+42000=72000>60000"
   },
@@ -54,5 +54,29 @@
     "pgConnections": 0,
     "mysqlConnectionsThisSegment": 0,
     "notRunDeclared": ["真实模型 L5 选工具链", "HTTP Filter 端到端 4030（ACCESS_ENABLED=true 授权臂）", "pgvector 向量轨", "T4 query_spare_part 全链"]
+  },
+  "r02": {
+    "scope": "R01 交付面缺陷扫描→修复→回归（用户指令：扫描缺陷并修复+质量报告）",
+    "defectsFound": 8,
+    "defectsFixed": 8,
+    "severity": "P1×3（F-01 接线零覆盖 / F-02 注释推导式 / F-04 证据件数字）+ P2×4 + P3×1，无 P0",
+    "testRuns": "run1 编译败（chat 双重载歧义）+ run2 232（全绿）",
+    "finalCaseCount": 232,
+    "deltaMath": "226(R01 终账)+Y-11×1+DeviceChatCandidateWiringTest×5=232 恒等",
+    "startupSmoke": "1/1 单态 PASS（默认 false 态 Started 5.739s，/health 200，端口清理）；三态未重跑=裁量豁免（零构造器/装配面触碰）",
+    "schemaUntouched": true,
+    "schemaShaRecheck": "82EAC28FBB2243656ECF4AACF869B8BBA9CFCAE42CDB8D5E28BE3B65D7D9E8FF 复验恒等",
+    "fixes": {
+      "F-01": "新增 com.zl.d48.device.DeviceChatCandidateWiringTest W1~W5（真 store+mock 六依赖）",
+      "F-02": "D10 注释推导式 4000×3=12000 → 30000+3×8000+1×5000=59000≤60000",
+      "F-03": "Store javadoc H3→H1（禁写库红线契约编号）",
+      "F-04": "endpoint-inventory/protocol D8 requireAdmin 口径改实测：8 处/8 文件（1 处私有包装 L44），ADMIN 门端点=7 直接+3 间接=10",
+      "F-05": "state §4 A 行四态粒度：PASS×4(A-01~04)+A-05 受控臂 PASS/真臂 NOT RUN",
+      "F-06": "详情分派大小写放宽（regionMatches/REF_SUFFIX A-F/equalsIgnoreCase）+出参回显规范形+Y-11 锚",
+      "F-07": "whitelist-audit 补 formalTicket/truncated 两行+存量锚刷新 R02 行号",
+      "F-08": "Store Entry createdAt 注释改「参考位——候选态不谓词化」"
+    },
+    "runArtifactDrift": "timeout-recheck=键序漂移值恒等；audit-samples/chain-events=时间戳回填（判定=运行产物随账）",
+    "qualityReport": "docs/evidence/D48/r02/quality-report.md"
   }
 }
