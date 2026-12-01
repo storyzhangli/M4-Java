@@ -32,9 +32,16 @@ public final class ToolContextKeys {
     /** EXT-2：当轮用户消息原文（String，投影重建输入之二；不入审计，仅摘要）。 */
     public static final String TOOL_CTX_CURRENT_MESSAGE = "TOOL_CTX_CURRENT_MESSAGE";
 
-    /** H2/D6 五禁身份字段：出现在 toolInput 一律剥离忽略并记 ignoredIdentityKeys，绝不合并。 */
+    /**
+     * H2 身份禁字段：出现在 toolInput 一律剥离忽略并记 ignoredIdentityKeys，绝不合并。
+     *
+     * <p><b>D48-CONTRACT-EXT-3 登记</b>：D45 冻结五禁之外追加 {@code ownerId}（R03 归属门禁
+     * 语义的模型侧禁入位）与 {@code sessionId}（T3 authzRule「模型参数不含会话指针」的
+     * 剥离面强制）——两键均为身份/寻址语义，剥离=忽略纪律不变；不回改 D45 冻结件，
+     * 经 d48-protocol.json 与双文档登记。</p>
+     */
     public static final String[] FORBIDDEN_IDENTITY_FIELDS = {
-            "tenantId", "deptId", "deviceScopes", "role", "userId"
+            "tenantId", "deptId", "deviceScopes", "role", "userId", "ownerId", "sessionId"
     };
 
     private ToolContextKeys() {

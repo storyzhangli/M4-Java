@@ -63,6 +63,26 @@ public record ToolRiskMetadata(String toolName,
                     + "（第三→第四消费点同代数）");
 
     /**
+     * T3 实例：D45 catalog query_maintenance_ticket 逐字冻结值（R2/NONE/MISSING/8000/11 字段）。
+     * 取值源=docs/evidence/D45/r01/tool-catalog.json T3 条目（H4 只读消费；协议登记逐字对照）。
+     * dataOrigin=MISSING（auditEvent 叙事：MISSING 被调用在日志面直接可发现——C-3 可观测性锚）；
+     * dataSource 机读值=conversation_projection（候选=对话内投影，audit schema 封闭枚举内取值，
+     * 同 T1 裁决范式「catalog 长句属叙事注记」）。
+     */
+    public static final ToolRiskMetadata T3_MAINTENANCE_TICKET = new ToolRiskMetadata(
+            "query_maintenance_ticket",
+            "R2",
+            "NONE",
+            "MISSING",
+            "conversation_projection",
+            8000L,
+            List.of("symptomSummary", "ticketCategory", "deviceModel", "faultCode",
+                    "observedSymptoms", "missingInformation", "uncertaintyNote",
+                    "candidateStatus", "confidenceLevel", "sourceType", "origin"),
+            "候选投影仅取当前会话（conversationId 服务端上下文绑定，模型参数不含会话指针）；"
+                    + "跨租户 DENY 4030");
+
+    /**
      * 未注册/未实装工具名的审计元数据（§3.3/CC-1：元数据记 UNKNOWN，
      * <b>禁再默认取 T1 面</b>——D46 FIX-2 只修了名字忠实，本轮补元数据忠实）。
      */
@@ -78,7 +98,7 @@ public record ToolRiskMetadata(String toolName,
 
     /**
      * 按实际 toolName 查表分派（H7 必修：替代 ToolExecutionService 的 T1 硬编码）。
-     * T1/T2 → 注册实例；其余 → {@link #UNKNOWN_METADATA}（调用方负责把实际名记入审计）。
+     * T1/T2/T3 → 注册实例；其余 → {@link #UNKNOWN_METADATA}（调用方负责把实际名记入审计）。
      */
     public static ToolRiskMetadata of(String toolName) {
         if (T1_DEVICE_STATUS.toolName().equals(toolName)) {
@@ -86,6 +106,9 @@ public record ToolRiskMetadata(String toolName,
         }
         if (T2_FAULT_MANUAL.toolName().equals(toolName)) {
             return T2_FAULT_MANUAL;
+        }
+        if (T3_MAINTENANCE_TICKET.toolName().equals(toolName)) {
+            return T3_MAINTENANCE_TICKET;
         }
         return UNKNOWN_METADATA;
     }

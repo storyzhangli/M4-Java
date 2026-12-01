@@ -40,6 +40,9 @@ public class ToolInputValidator {
     /** T2 载荷校验入口（DR01；与 T1 同 registry、同 draft 2020-12 语义）。 */
     private volatile Schema t2SchemaField;
 
+    /** T3 载荷校验入口（D48；anyOf 防全量枚举谓词约束由此 Schema 前置生效）。 */
+    private volatile Schema t3SchemaField;
+
     /**
      * 校验 toolInput 是否通过 T1 冻结 Schema；返回错误消息列表（空=通过）。
      * JSON 本身不可解析同样计为校验失败（INVALID_ARGS 前置，禁进执行体）。
@@ -76,6 +79,20 @@ public class ToolInputValidator {
             return meta.validate(node).stream().map(Error::toString).toList();
         } catch (Exception e) {
             return List.of("meta 校验执行失败: " + e);
+        }
+    }
+
+    /**
+     * T3 校验入口（D48）：D45 query_maintenance_ticket 冻结 Schema（KP3 逐字节 SHA 恒等；
+     * pattern/additionalProperties=false/anyOf 至少一过滤条件全量生效），违规=4001 前置
+     * 不进执行体（防全量枚举=LLM06 谓词约束的运行面强制）。
+     */
+    public List<String> validateMaintenanceTicketInput(String inputJson) {
+        try {
+            JsonNode node = mapper.readTree(inputJson);
+            return t3Schema().validate(node).stream().map(Error::toString).toList();
+        } catch (Exception parseFailure) {
+            return List.of("toolInput 不是合法 JSON: " + parseFailure.getClass().getSimpleName());
         }
     }
 
@@ -119,6 +136,15 @@ public class ToolInputValidator {
         if (local == null) {
             local = registry.getSchema(ToolDefinitionFactory.rawT2Schema(), InputFormat.JSON);
             t2SchemaField = local;
+        }
+        return local;
+    }
+
+    private Schema t3Schema() {
+        Schema local = t3SchemaField;
+        if (local == null) {
+            local = registry.getSchema(ToolDefinitionFactory.rawT3Schema(), InputFormat.JSON);
+            t3SchemaField = local;
         }
         return local;
     }
