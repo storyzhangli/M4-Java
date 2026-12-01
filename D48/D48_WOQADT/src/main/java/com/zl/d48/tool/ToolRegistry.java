@@ -54,4 +54,22 @@ public class ToolRegistry {
                 .inputType(FaultManualSearchTool.FaultManualArgs.class)
                 .build();
     }
+
+    /**
+     * T3 装配（D48）：与执行体委托<b>同一入口</b> {@link MaintenanceTicketTool#query}
+     * （C12 双入口等价）；inputSchema=D45 T3 原文逐字节（KP3 SHA-256 恒等冻结）。
+     * 注意：装配 Bean 存在性≠启用——D6/C-5 三态开关由执行体 {@code app.tool.t3.enabled}
+     * 承载（禁用态模型可见但执行层 DISABLED 显式回断，catalog failureSemantics 原文语义）。
+     */
+    @Bean
+    public ToolCallback maintenanceTicketToolCallback(MaintenanceTicketTool maintenanceTicketTool) {
+        return FunctionToolCallback
+                .<MaintenanceTicketTool.TicketArgs, MaintenanceTicketTool.ExecutionOutcome>builder(
+                        ToolNames.QUERY_MAINTENANCE_TICKET,
+                        (args, context) -> maintenanceTicketTool.query(args, context))
+                .description(ToolDefinitionFactory.T3_DESCRIPTION)
+                .inputSchema(ToolDefinitionFactory.rawT3Schema())
+                .inputType(MaintenanceTicketTool.TicketArgs.class)
+                .build();
+    }
 }

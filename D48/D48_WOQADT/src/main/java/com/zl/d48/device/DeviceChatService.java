@@ -52,6 +52,9 @@ public class DeviceChatService {
 
     private final FaultTicketCandidateService candidateService;
 
+    /** D48 接线：会话候选投影存储（T3 数据源；构造必填——缺装配即启动失败，禁静默丢投影）。 */
+    private final com.zl.d48.tool.TicketCandidateStore candidateStore;
+
     private final AiChatService aiChatService;
 
     public DeviceChatService(PromptTemplateService promptTemplateService,
@@ -59,12 +62,14 @@ public class DeviceChatService {
                              DeviceInformationExtractor informationExtractor,
                              ClarificationService clarificationService,
                              FaultTicketCandidateService candidateService,
+                             com.zl.d48.tool.TicketCandidateStore candidateStore,
                              AiChatService aiChatService) {
         this.promptTemplateService = promptTemplateService;
         this.historyService = historyService;
         this.informationExtractor = informationExtractor;
         this.clarificationService = clarificationService;
         this.candidateService = candidateService;
+        this.candidateStore = candidateStore;
         this.aiChatService = aiChatService;
     }
 
@@ -98,6 +103,11 @@ public class DeviceChatService {
             AiChatResult aiResult = aiChatService.chat(invocation, ThinkingSettings.legacyDefault());
 
             FaultTicketCandidate candidate = candidateService.build(info, clarification);
+            // D48-P2 接线：候选=会话投影唯一生产者（T3 数据源）。内存投影非持久化
+            // （TicketCandidateStore 类注释裁决留痕）；confidenceLevel 双源之二（D5）。
+            candidateStore.record(turn.session().getSessionId(), candidate,
+                    clarification.confidenceLevel() == null ? null
+                            : clarification.confidenceLevel().name());
             String answer = buildAnswer(aiResult, clarification);
 
             historyService.completeTurn(turn, answer, aiResult.model());
