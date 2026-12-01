@@ -18,7 +18,7 @@ import java.util.Map;
  * <p><b>裁决留痕</b>（任务书 D4/H7）：工单无真实台账（MySQL 实扫 ticket/workorder/spare 表=0，
  * 禁 order_info 冒充），T3 数据源=当前会话已生成候选的<b>内存投影</b>——与 D4
  * 「会话内寻址、跨会话不承诺稳定」完全一致：进程重启即投影消失，属既定语义而非缺陷。
- * 本类零持久层、零 MySQL/PG 触点，H3 禁写库红线由构造保证（无任何 Mapper/DataSource 依赖）。</p>
+ * 本类零持久层、零 MySQL/PG 触点，H1 禁写库红线由构造保证（无任何 Mapper/DataSource 依赖）。</p>
  *
  * <p>容量守卫：每会话保留最近 {@value #MAX_ENTRIES_PER_SESSION} 条（超限丢最旧），
  * 会话数上限 {@value #MAX_SESSIONS}（LRU 淘汰），防无界内存增长。</p>
@@ -32,7 +32,8 @@ public class TicketCandidateStore {
     /** 会话数上限（LRU）。 */
     static final int MAX_SESSIONS = 200;
 
-    /** 投影条目：候选 + 澄清置信度（D5 双源之二）+ 生成时刻（timeFrom/timeTo 过滤依据）。 */
+    /** 投影条目：候选 + 澄清置信度（D5 双源之二）+ 生成时刻（D45 timeFrom/timeTo 过滤参数的
+     * 参考位——候选态不谓词化，实际过滤仅 faultCode，见 listView note）。 */
     public record Entry(FaultTicketCandidate candidate, String confidenceLevel, Instant createdAt) {
     }
 

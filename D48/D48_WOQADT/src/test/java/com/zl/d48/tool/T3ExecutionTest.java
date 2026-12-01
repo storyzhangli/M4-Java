@@ -199,6 +199,27 @@ class T3ExecutionTest {
     }
 
     @Test
+    @DisplayName("Y-11 ticketRef 大小写变体（cand- 前缀/大写 hex 后缀）须分派详情视图并回显规范形")
+    void ticketRefCaseVariants() throws Exception {
+        Fixture f = fixture(true, false);
+        FaultTicketCandidate c = candidate("启动失败", "M-100", "E01");
+        String canonical = MaintenanceTicketTool.ticketRefOf(c);
+        f.store.record("s-a", c, "HIGH");
+        // 变体①前缀小写：修复前 startsWith 失配→被列表视图静默吞并（items 数组），属误答
+        var out1 = run(f.tool, "{\"deviceSerial\":\"cand-" + canonical.substring(5) + "\"}");
+        assertEquals(ToolOutcome.SUCCESS, out1.outcome(), "小写前缀必须分派至详情视图");
+        JsonNode p1 = MAPPER.readTree(out1.payloadJson());
+        assertEquals("TICKET_REF", p1.path("projectionType").asText());
+        assertFalse(p1.has("items"), "误走列表视图=吞并语义，回归禁止");
+        assertEquals(canonical, p1.path("ticketRef").asText(), "出参恒回显规范形（禁回显输入变体）");
+        // 变体②后缀大写：12hex 大小写等价命中（sha12 值同一，无歧义合并）
+        var out2 = run(f.tool,
+                "{\"deviceSerial\":\"CAND-" + canonical.substring(5).toUpperCase() + "\"}");
+        assertEquals(ToolOutcome.SUCCESS, out2.outcome());
+        assertEquals(canonical, MAPPER.readTree(out2.payloadJson()).path("ticketRef").asText());
+    }
+
+    @Test
     @DisplayName("Y-06/D6 开关 false=DISABLED 显式回断（禁静默空），且位于读取之前")
     void disabledStateExplicitRefusal() throws Exception {
         Fixture f = fixture(false, true);

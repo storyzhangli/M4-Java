@@ -62,11 +62,12 @@ public class MaintenanceTicketTool {
     /** 列表视图出参上限（候选投影规模守卫；超限 truncated=true 显式声明）。 */
     static final int MAX_VIEW_ITEMS = 20;
 
-    /** D10 子上限：T3 同回合执行次数（4000×3=12000≤60000 预算推导，任务书 §6.1）。 */
+    /** D10 子上限：T3 同回合执行次数（30000+3×8000+1×5000=59000≤60000 预算推导：T1 满额
+     * 30000 + T3 三次×deadline 8000 + 表外名兜底 5000，余量 1000；任务书 §6.1/D10 裁决）。 */
     static final int MAX_TICKET_CALLS_PER_TURN = 3;
 
-    /** ticketRef 后缀形态（sha256 前 12 hex，D4 公式派生）。 */
-    private static final Pattern REF_SUFFIX = Pattern.compile("^[0-9a-f]{12}$");
+    /** ticketRef 后缀形态（sha256 前 12 hex，D4 公式派生；后缀比对按十六进制大小写等价放宽）。 */
+    private static final Pattern REF_SUFFIX = Pattern.compile("^[0-9a-fA-F]{12}$");
 
     /** 内容模式脱敏（18 位身份证 / 11 位大陆手机号；先身份证后手机号防 17+1 交叉吞并）。 */
     private static final Pattern ID_CARD = Pattern.compile("(?<!\\d)\\d{17}[\\dXx](?!\\d)");
@@ -133,10 +134,12 @@ public class MaintenanceTicketTool {
             }
         }
 
-        // ④ 视图分派
+        // ④ 视图分派（前缀匹配大小写不敏感：模型侧输出 "cand-"/"Cand-" 变体若走列表视图，
+        //    会被静默吞成整表投影=误答；编号本体 sha12 亦按大小写等价解析，无歧义合并风险）
         try {
             String serial = args == null ? null : args.deviceSerial();
-            if (serial != null && serial.startsWith(TICKET_REF_PREFIX)) {
+            if (serial != null
+                    && serial.regionMatches(true, 0, TICKET_REF_PREFIX, 0, TICKET_REF_PREFIX.length())) {
                 return detailsView(sessionId, serial);
             }
             return listView(sessionId, args);
@@ -147,7 +150,8 @@ public class MaintenanceTicketTool {
     }
 
     /**
-     * 详情视图（D1）：ticketRef 会话内精确寻址。后缀非 12hex=4001（Y-03，schema 宽 pattern
+     * 详情视图（D1）：ticketRef 会话内精确寻址（前缀与 12hex 后缀均按大小写等价判定）。
+     * 后缀非 12hex=4001（Y-03，schema 宽 pattern
      * 放行的格式违规在此兜底，H9 既有码不新增）；未命中=EMPTY+TICKET_REF_NOT_FOUND
      * （Y-02，与 Y-01 无候选可区分，不与存储异常混淆）。
      */
@@ -161,8 +165,9 @@ public class MaintenanceTicketTool {
         }
         List<TicketCandidateStore.Entry> entries = store.entriesOf(sessionId);
         for (TicketCandidateStore.Entry entry : entries) {
-            if (ticketRef.equals(ticketRefOf(entry.candidate()))) {
-                String payload = projectOne(ticketRef, entry);
+            // 大小写等价命中；出参 ticketRef 恒回显规范形（CAND-+小写 hex），禁回显输入变体
+            if (ticketRef.equalsIgnoreCase(ticketRefOf(entry.candidate()))) {
+                String payload = projectOne(ticketRefOf(entry.candidate()), entry);
                 return new ExecutionOutcome(ToolOutcome.SUCCESS, null, payload, 1,
                         bytes(payload), false);
             }
