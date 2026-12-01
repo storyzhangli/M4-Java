@@ -275,6 +275,8 @@ public class RemoteAiChatService implements AiChatService {
         List<Message> messages = buildMessages(invocation);
         int executedCalls = 0;
         int rounds = 0;
+        // D10（D48）：同工具本回合计数——T3 子上限 ≤3 的判据来源（总闸 executedCalls 不变）。
+        java.util.Map<String, Integer> perToolCalls = new java.util.HashMap<>();
         // R03-FIX1b：traceId 仅采信受控 String 值；缺键传 null，禁 String.valueOf 落审计 "null" 字面量
         Object traceIdValue = request.contextValues().get(ToolContextKeys.TOOL_CTX_TRACE_ID);
         String traceId = traceIdValue instanceof String t ? t : null;
@@ -304,8 +306,10 @@ public class RemoteAiChatService implements AiChatService {
                 }
                 ToolExecutionService.ToolInvocationResult result = executionService.execute(
                         call.name(), call.arguments(), request.contextValues(),
-                        traceId, executedCalls);
+                        traceId, executedCalls,
+                        perToolCalls.getOrDefault(call.name(), 0));
                 executedCalls++;
+                perToolCalls.merge(call.name(), 1, Integer::sum);
                 results.add(new ToolResponseMessage.ToolResponse(call.id(), "function",
                         result.payloadJson()));
             }

@@ -57,33 +57,67 @@ public class ToolExecutionService {
     private final DeviceStatusTool deviceStatusTool;
     /** R01 新增装配（旧 4 参构造传 null=T2 未装配，走显式 UNKNOWN 失败支，禁静默冒充）。 */
     private final FaultManualSearchTool faultManualSearchTool;
+    /** D48 新增装配（null=T3 未装配，注册表不含该键→显式失败支，同 R01 纪律）。 */
+    private final MaintenanceTicketTool maintenanceTicketTool;
     private final ToolInputValidator validator;
     private final ToolAuditRecorder auditRecorder;
     private final AccessProperties accessProperties;
     private final ObjectMapper mapper = new ObjectMapper();
     private final ExecutorService deadlineExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
+    /**
+     * D9 注册表式实装分派（替代硬编码 if 链）：键=已实装工具名，值=执行支路。
+     * <b>实装判定唯一来源=本表</b>——新增工具只需注册 Bean+登记支路，主流程零触碰
+     * （H7 行为恒等重构；null 工具不注册=显式 UNKNOWN 失败支，装配存在性即实装真值）。
+     */
+    private final Map<String, ToolInvoker> invokers = new LinkedHashMap<>();
+
+    /** 工具执行支路签名（meta/deadline/计数由主流程解析后注入）。 */
+    @FunctionalInterface
+    private interface ToolInvoker {
+        ToolInvocationResult invoke(String rawInputJson, Map<String, Object> ctx, String traceId,
+                                    ToolRiskMetadata meta, Long deadline, int priorCalls,
+                                    Integer sameToolCalls, long startNanos);
+    }
+
     public ToolExecutionService(DeviceStatusTool deviceStatusTool,
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
-        this(deviceStatusTool, null, validator, auditRecorder, accessProperties);
+        this(deviceStatusTool, null, null, validator, auditRecorder, accessProperties);
     }
 
-    // R02 DEFECT-1 修复：R01 追加 5 参构造后本类成为多构造器 @Component——Spring 仅在
-    // <b>唯一</b>构造器时自动选用，多候选无标注则回退找无参构造（NoSuchMethodException，启动崩）。
-    // 单测面手动 new 不受影响，故 169/169 全绿未能暴露——容器接线必须 @Autowired 显式首选。
-    @Autowired
     public ToolExecutionService(DeviceStatusTool deviceStatusTool,
                                 FaultManualSearchTool faultManualSearchTool,
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
+        this(deviceStatusTool, faultManualSearchTool, null, validator, auditRecorder,
+                accessProperties);
+    }
+
+    // R02 DEFECT-1 教训沿袭（H6）：多构造器 @Component 必须 @Autowired 显式首选，
+    // 且动构造器后必须启动冒烟——容器接线与单测手动 new 是两条独立验证面。
+    @Autowired
+    public ToolExecutionService(DeviceStatusTool deviceStatusTool,
+                                FaultManualSearchTool faultManualSearchTool,
+                                MaintenanceTicketTool maintenanceTicketTool,
+                                ToolInputValidator validator,
+                                ToolAuditRecorder auditRecorder,
+                                AccessProperties accessProperties) {
         this.deviceStatusTool = deviceStatusTool;
         this.faultManualSearchTool = faultManualSearchTool;
+        this.maintenanceTicketTool = maintenanceTicketTool;
         this.validator = validator;
         this.auditRecorder = auditRecorder;
         this.accessProperties = accessProperties;
+        this.invokers.put(ToolNames.GET_DEVICE_STATUS, this::executeDeviceStatus);
+        if (faultManualSearchTool != null) {
+            this.invokers.put(ToolNames.SEARCH_FAULT_MANUAL, this::executeFaultManualSearch);
+        }
+        if (maintenanceTicketTool != null) {
+            this.invokers.put(ToolNames.QUERY_MAINTENANCE_TICKET, this::executeMaintenanceTicket);
+        }
     }
 
     /** R03-FIX7：容器停机时显式关停 deadline 执行器（虚拟线程不滞留，生命周期纪律仍须闭环）。 */
@@ -117,6 +151,20 @@ public class ToolExecutionService {
                                         Map<String, Object> contextValues,
                                         String traceId,
                                         int priorCalls) {
+        return execute(toolName, rawInputJson, contextValues, traceId, priorCalls, null);
+    }
+
+    /**
+     * D10 重载（任务书裁决）：追加同工具本回合计数 sameToolCalls（T3 子上限 ≤3 判据）。
+     * 旧 5 参签名保留委托（sameToolCalls=null→以 priorCalls 保守回落——单工具回合两值同源，
+     * 混合工具回合由循环侧显式传 6 参，公开契约零破坏）。
+     */
+    public ToolInvocationResult execute(String toolName,
+                                        String rawInputJson,
+                                        Map<String, Object> contextValues,
+                                        String traceId,
+                                        int priorCalls,
+                                        Integer sameToolCalls) {
         long start = System.nanoTime();
         Map<String, Object> ctx = contextValues == null ? Map.of() : contextValues;
         // H7（KP4/CC-1）：元数据按<b>实际 toolName 查表分派</b>——D46 硬编码 T1 使 T2 落地后
@@ -124,11 +172,10 @@ public class ToolExecutionService {
         ToolRiskMetadata meta = ToolRiskMetadata.of(toolName);
         Long deadline = ctx.get(ToolContextKeys.TOOL_CTX_DEADLINE_MS) instanceof Long l ? l : null;
 
-        // ⓪ 未实装/未知工具=显式 BACKEND_FAIL（failure-semantics：MISSING 被误启用归此类；禁静默）
-        // R03-FIX2 + H7：审计落实际请求名，且元数据记 UNKNOWN 面（禁再借 T1 面冒充合法工具记录）。
-        // T2 名在册但装配 Bean 缺席（如容器外旧构造）→ 同入本分支，显式失败禁静默冒充。
-        boolean t2Implemented = ToolNames.SEARCH_FAULT_MANUAL.equals(toolName) && faultManualSearchTool != null;
-        if (!ToolNames.GET_DEVICE_STATUS.equals(toolName) && !t2Implemented) {
+        // ⓪ D9 注册表实装判定（替代 R03 时代硬编码 if 链）：表外名=显式 BACKEND_FAIL，
+        // 审计落实际请求名+UNKNOWN 元数据（H7 名字忠实；MISSING 被误启用归此类，禁静默）。
+        ToolInvoker invoker = invokers.get(toolName);
+        if (invoker == null) {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5000",
                     "{\"error\":\"UNKNOWN_OR_UNIMPLEMENTED_TOOL\",\"code\":\"5000\"}", 1, List.of());
             audit(ToolRiskMetadata.of(toolName), toolName, null, traceId, ctx, r, rawInputJson,
@@ -143,10 +190,19 @@ public class ToolExecutionService {
             audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
             return r;
         }
-        if (t2Implemented) {
-            return executeFaultManualSearch(rawInputJson, ctx, traceId, meta, deadline, start);
-        }
+        return invoker.invoke(rawInputJson, ctx, traceId, meta, deadline, priorCalls,
+                sameToolCalls, start);
+    }
 
+    /**
+     * T1 设备状态支路（D9 重构=原 execute 内联主流程逐语句迁移，行为恒等——迁移测试绿为锚）：
+     * ①解析+五禁剥离 ②Schema 前置 ③deadline+幂等重试 ④终态审计。
+     */
+    private ToolInvocationResult executeDeviceStatus(String rawInputJson, Map<String, Object> ctx,
+                                                     String traceId, ToolRiskMetadata meta,
+                                                     Long deadline, int priorCalls,
+                                                     Integer sameToolCalls, long start) {
+        String toolName = ToolNames.GET_DEVICE_STATUS;
         // ① JSON 解析 + 五禁身份字段剥离（H2/A1：忽略不合并、不报错透传，单记 ignoredIdentityKeys）
         JsonNode root;
         try {
@@ -249,7 +305,8 @@ public class ToolExecutionService {
      */
     private ToolInvocationResult executeFaultManualSearch(String rawInputJson, Map<String, Object> ctx,
                                                           String traceId, ToolRiskMetadata meta,
-                                                          Long deadline, long start) {
+                                                          Long deadline, int priorCalls,
+                                                          Integer sameToolCalls, long start) {
         JsonNode root;
         try {
             root = mapper.readTree(rawInputJson == null ? "" : rawInputJson);
@@ -334,6 +391,116 @@ public class ToolExecutionService {
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
         audit(meta, null, dataSource, traceId, ctx, result, rawInputJson, originalKeys,
+                ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
+                effectiveDeadline, resultBytes, start);
+        return result;
+    }
+
+    /**
+     * T3 工单候选投影支路（D48）：与 T1/T2 同纪律——①解析+身份剥离 ②D45 T3 Schema 前置校验
+     * （违规 4001 不进执行体）③deadline 单源 8000+BACKEND_FAIL 剩余预算重试（sideEffect=NONE
+     * 只读幂等成立）④审计 dataOrigin=<b>MISSING</b>（catalog auditEvent：MISSING 被调用在日志面
+     * 直接可发现）dataSource=conversation_projection（注册值，无覆写路）。
+     * D10 子上限：sameToolCalls（缺省以 priorCalls 保守回落）≥3=RESOURCE_GUARD 5002——
+     * 预算推导 4000×3=12000≤60000（任务书 §6.1，T2 满额 2 次 42000 并存时 59000≤60000）。
+     */
+    private ToolInvocationResult executeMaintenanceTicket(String rawInputJson, Map<String, Object> ctx,
+                                                          String traceId, ToolRiskMetadata meta,
+                                                          Long deadline, int priorCalls,
+                                                          Integer sameToolCalls, long start) {
+        int effectiveSame = sameToolCalls != null ? sameToolCalls : priorCalls;
+        if (effectiveSame >= MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN) {
+            log.warn("RESOURCE_GUARD tool=query_maintenance_ticket sameToolCalls={} 达同工具子上限={}，"
+                    + "拒绝执行（D10，非 HTTP 码语义）", effectiveSame,
+                    MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN);
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
+                    "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\","
+                    + "\"message\":\"本回合该工具调用次数已达上限\"}", 1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        JsonNode root;
+        try {
+            root = mapper.readTree(rawInputJson == null ? "" : rawInputJson);
+        } catch (Exception parseFailure) {
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"toolInput 非法 JSON\"}",
+                    1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        List<String> originalKeys = new ArrayList<>();
+        List<String> ignoredIdentity = new ArrayList<>();
+        JsonNode cleaned = root;
+        if (root instanceof ObjectNode obj) {
+            obj.fieldNames().forEachRemaining(originalKeys::add);
+            for (String forbidden : ToolContextKeys.FORBIDDEN_IDENTITY_FIELDS) {
+                if (obj.has(forbidden)) {
+                    obj.remove(forbidden);
+                    ignoredIdentity.add(forbidden);
+                }
+            }
+            cleaned = obj;
+        }
+        List<String> violations = validator.validateMaintenanceTicketInput(cleaned.toString());
+        if (!violations.isEmpty()) {
+            log.info("INVALID_ARGS tool=query_maintenance_ticket violationCount={}（参数原文不落日志）",
+                    violations.size());
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\","
+                    + "\"message\":\"候选查询参数不合法（至少一个过滤条件，防全量枚举）\"}",
+                    1, List.copyOf(ignoredIdentity));
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, originalKeys,
+                    ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity), null, null, start);
+            return r;
+        }
+
+        MaintenanceTicketTool.TicketArgs args = new MaintenanceTicketTool.TicketArgs(
+                root.hasNonNull("deviceSerial") ? root.path("deviceSerial").asText() : null,
+                root.hasNonNull("faultCode") ? root.path("faultCode").asText() : null,
+                root.hasNonNull("timeFrom") ? root.path("timeFrom").asText() : null,
+                root.hasNonNull("timeTo") ? root.path("timeTo").asText() : null);
+        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        ToolContext toolContext = new ToolContext(ctx);
+        Callable<MaintenanceTicketTool.ExecutionOutcome> call =
+                () -> maintenanceTicketTool.query(args, toolContext);
+
+        int attempts = 1;
+        ToolOutcome outcome;
+        String code;
+        String payload;
+        Integer resultBytes;
+        try {
+            long execStart = System.nanoTime();
+            MaintenanceTicketTool.ExecutionOutcome exec = runWithDeadline(call, effectiveDeadline);
+            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
+                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
+                if (remainingMs > 0) {
+                    attempts = 2;
+                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（FIX-5 剩余预算继承）
+                }
+            }
+            outcome = exec.outcome();
+            code = exec.errorCode();
+            payload = exec.payloadJson();
+            resultBytes = exec.resultBytes();
+        } catch (TimeoutException timeout) {
+            outcome = ToolOutcome.TIMEOUT;
+            code = "5002";
+            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
+            resultBytes = null;
+        } catch (Exception unexpected) {
+            log.warn("工具执行未预期异常 tool=query_maintenance_ticket :: {}",
+                    unexpected.getClass().getName());
+            outcome = ToolOutcome.BACKEND_FAIL;
+            code = "5000";
+            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            resultBytes = null;
+        }
+
+        ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
+                List.copyOf(ignoredIdentity));
+        audit(meta, null, null, traceId, ctx, result, rawInputJson, originalKeys,
                 ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
                 effectiveDeadline, resultBytes, start);
         return result;
