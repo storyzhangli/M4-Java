@@ -1,0 +1,5 @@
+KP5 候选集无 ID 反证（P0 + P5 收口复扫双次）
+- 全模块 src/main/java 正则 'ticketId|ticketNo|TK[0-9]{12}' 命中 = 0（本轮复扫实证）
+- 判据意义：防 D3 伪造路径（把候选装成正式工单编号）被实现
+- D48 新增 TicketCandidateStore/MaintenanceTicketTool 后复扫仍 0 命中（ticketRef 为派生
+  CAND-sha12，非工单 ID 符号，不违反本门禁）

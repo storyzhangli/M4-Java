@@ -1,0 +1,58 @@
+{
+  "round": "D48-R01",
+  "date": "2026-12-01",
+  "line": "one (E:/AI/project/AI-Learning-one/M4-Java)",
+  "baseline": {
+    "head": "71e25cf66c926f6e0fb03294c4d8303711c60dbf",
+    "anchorChain": "32add4a(D47骨架) -> c04dd4c(R01) -> 891d530(R02) -> f436522(R03) -> 1e13ad3(D48笔记) -> 71e25cf(D48骨架) -> D48R01分段提交",
+    "mainJavaCount": 368,
+    "testJavaCount": 45,
+    "module": "D48_WOQADT",
+    "pkg": "com.zl.d48",
+    "port": 8080
+  },
+  "schemaSha256": {
+    "get_device_status": "06D3024F（跨代复验一致，D45 冻结值）",
+    "search_fault_manual": "FD51CB5A（跨代复验一致）",
+    "query_maintenance_ticket": "82EAC28FBB2243656ECF4AACF869B8BBA9CFCAE42CDB8D5E28BE3B65D7D9E8FF（本轮 KP3 实测=C-01 用例双钉）"
+  },
+  "d45ContractConsumption": {
+    "catalogT3": "riskLevel=R2 sideEffect=NONE dataOrigin=MISSING deadlineMs=8000 allowedFields=11 reviewStatus=ACCEPT-WITH-CONDITION conditions=C-3/C-4/C-5 全量逐字消费",
+    "auditSchema": "dataSource 枚举实测 {corpus,rag_vector_store,conversation_projection,none}，T3 取 conversation_projection（零扩枚举）",
+    "timeoutBudget": "totalDeadline=60000 modelTurnReserved=30000 maxAttempts=2；MAX_TOOL_CALLS_PER_TURN=4 为 ToolExecutionService 实常量",
+    "ledgerKeys": "22 键（契约 20 声明序 + D47 EXT-1 retryCount + EXT-2 ignoredIdentityKeys），ToolAuditRecord 组件名 attempt 单数"
+  },
+  "deviationAdjudications": {
+    "D1": "单工具双视图（对外契约名不变）；详情标识经 deviceSerial 参数位承载 CAND-<12hex>（恰过冻结 pattern，零契约扩展）",
+    "D2": "零建表；数据源=TicketCandidateStore 会话候选内存投影（单会话50条LRU丢最旧/200会话上限）；重启即投影消失=既定语义",
+    "D3": "TK[0-9]{12} 零生成（KP5 双次实测 main 源码 0 命中）",
+    "D4": "ticketRef=\"CAND-\"+sha256(规范化 symptomSummary|deviceModel|faultCode) 前12hex；并置 ticketRefType=SESSION_PROJECTION",
+    "D5": "confidenceLevel 双源（ClarificationService.resolveLevel）不可得=显式缺省+missingInformation 标注；实测枚举无 LOW（任务书文本含 LOW=口径漂移登记）",
+    "D6": "app.tool.t3.enabled: ${D48_TOOL_T3_ENABLED:false}；false=DISABLED 显式回断先于身份检查与读取",
+    "D7": "T3 Schema 逐字节迁入 classpath tools/；T4 未顺手迁入（最小改动）",
+    "D8": "端点 57 + requireAdmin 调用点 8 文件/直接调用 9+1 处（任务书 5 文件清单不全，另证 HybridKeyword49/OneVector65/PromptTemplate57——漂移登记）；历史数字禁断言",
+    "D9": "ToolExecutionService 实装判定=Map<String,ToolInvoker> 注册表（L73/L114-120）；T1 内联体逐语句抽 executeDeviceStatus；表外名显式 BACKEND_FAIL+审计忠实名",
+    "D10": "T3 同轮子上限=3；证明式 30000+(3*8000+1*5000)=59000<=60000（余量1000）；第4次 5002 显式拒绝并审计（sameToolSubCapFourthCallDenied）；双工具名算术否决留痕：30000+42000=72000>60000"
+  },
+  "contextKeysExtension": "EXT-3：ToolContextKeys 五禁->七禁（+ownerId+sessionId），注释登记 D48-CONTRACT-EXT-3；测试面 EXT-3 快照用例锁数量",
+  "maskingCaliberCorrection": "任务书 Y-07 预设 LogMaskingUtils 具备内容 pattern——实测该类为字段名掩码件，无身份证/手机号内容能力；T3 脱敏由 MaintenanceTicketTool.mask 自持（ID_CARD 先于 MOBILE）。同 D47『22 ADMIN 失准』先例，禁按任务书字面误信",
+  "fixtureManifestRepair": "FIXTURE-SHA256.txt fixture-truth 行由 D47 值 2c138b6a… 更新为 afc8299e0e247dca159eccf302a2b70f4ea256f562835ccada6454e9641ac07d（骨架代际改名漏同步的继承缺陷）",
+  "lessonsCarried": [
+    "H6 接线红线：动 3 个 @Component 构造器（ToolExecutionService 6 参/DeviceChatService 7 参/MaintenanceTicketTool 新增）→ 启动三态冒烟实证（DEFECT-1 教训闭环）",
+    "回归绿不等于接线绿：226 全绿之外必启动 + 端点 200",
+    "批量替换禁嵌套数组结构（PS 展平事故，D48-02 §6）",
+    "夹具必须生产同型：doNothing 仅 void 方法、requireOwnedSession 返回 ChatSession"
+  ],
+  "finalResults": {
+    "mvnTestRuns": "KP2 空基线1 + run1 编译败 + run2 224(3F/16E) + run3 224(全绿) + run4 226(全绿)",
+    "finalCaseCount": 226,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "startupSmoke": "3/3 PASS（unset 6.094s / false 6.724s / true 6.229s；/health 200；端口清理完毕）",
+    "realModelCalls": 0,
+    "pgConnections": 0,
+    "mysqlConnectionsThisSegment": 0,
+    "notRunDeclared": ["真实模型 L5 选工具链", "HTTP Filter 端到端 4030（ACCESS_ENABLED=true 授权臂）", "pgvector 向量轨", "T4 query_spare_part 全链"]
+  }
+}

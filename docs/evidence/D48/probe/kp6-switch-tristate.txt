@@ -1,0 +1,5 @@
+KP6 开关三态探测（D48_TOOL_T3_ENABLED）
+state1 未设 : 2026-12-01 09:43:18.123 [34mINFO [0;39m [main] [requestId=] [36mcom.zl.d48.D48SpringAiApplication[0;39m - Started D48SpringAiApplication in 6.094 seconds (process running for 6.611) | /health=200 | 执行体默认 false（yml 默认值）=> DISABLED 臂（用例 disabledStateExplicitRefusal/审计样例 d48-audit-disabled）
+state2 false: 2026-12-01 09:43:45.883 [34mINFO [0;39m [main] [requestId=] [36mcom.zl.d48.D48SpringAiApplication[0;39m - Started D48SpringAiApplication in 6.724 seconds (process running for 7.288) | /health=200 | DISABLED 显式回断（非 EMPTY，D6/H9）
+state3 true : 2026-12-01 09:44:06.956 [34mINFO [0;39m [main] [requestId=] [36mcom.zl.d48.D48SpringAiApplication[0;39m - Started D48SpringAiApplication in 6.229 seconds (process running for 6.742) | /health=200 | 装配 Bean 恒在，执行体启用（越权/双视图臂全绿）
+原始日志: logs\D48\p5-smoke-state{1,2,3}-*.log；判据=三态行为互异且可观测

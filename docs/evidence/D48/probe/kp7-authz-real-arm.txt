@@ -1,0 +1,9 @@
+KP7 越权真臂（执行链实证，非静态推导）
+- 用例锚：T3ExecutionTest.crossUserDeniedBeforeRead / crossTenantDeniedNoPartialResult
+  （B 身份 + A 会话真实调用 → code=4030；store.entriesOf never() 锁「拒绝先于读取」）
+- 执行链 DENY 落 4030 补充臂：T3MatrixReplayTest.t3DenyPathCarries4030InRealExecution
+- 72 格矩阵重放：r01\verify\x3-t3-permission-matrix-replay.json（mismatch=0，
+  ALLOW=13=USER4+ADMIN9，跨租户 ALLOW=0，DENY 行 code 列全 4030——本轮实测值域 {200,4030}）
+- 限制登记：HTTP Filter 层真臂受 ACCESS_ENABLED=false 默认态与凭据表缺失（d45-d48 代际
+  auth_principal 未建）约束，JVM 内真 PermissionScope 代数 + 真 requireOwnedSession 拒绝
+  臂为等价取证面；端到端 4030 挂 ACCESS_ENABLED=true 授权臂（H10 不声称权限已生效）

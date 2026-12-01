@@ -1,0 +1,6 @@
+KP1 迁移审计（P0 实测）
+- git show --stat 1e13ad3/71e25cf 比对：D48 骨架 src/test .java = 0（测试连坐第四次复发）
+- D47 终态测试类清单差集 = 41 文件（38 测试类 + ToolTestSupport + 夹具资源类），全量迁移至
+  D48\src\test\java\com\zl\d48\，登记表见 r01\migration-registry.md
+- 迁移适配三代替换：包名 com.zl.d47→com.zl.d48 / 证据与日志路径 d47→d48 / 夹具字面量 d47-→d48-
+- 保留面：历史归因注释（D45/D46/D47 R01 字样）不替换（H4 冻结溯源）

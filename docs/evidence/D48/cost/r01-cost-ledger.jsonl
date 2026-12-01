@@ -1,0 +1,15 @@
+{"seq":1,"action":"mvn-test","phase":"KP2","log":"logs/D48/kp2-empty-baseline.log","result":"BUILD SUCCESS(test=0 空基线)","budgetNote":"KP2 独立计"}
+{"seq":2,"action":"mvn-test-compile","phase":"P0b","log":"logs/D48/p0b-test-compile.log","result":"BUILD SUCCESS"}
+{"seq":3,"action":"mvn-test-compile","phase":"P2","log":"logs/D48/p2-test-compile.log","result":"FAIL(枚举转String/Map import 2错)"}
+{"seq":4,"action":"mvn-test-compile","phase":"P2","log":"logs/D48/p2-test-compile2.log","result":"EXIT=0"}
+{"seq":5,"action":"mvn-test","phase":"P4","log":"logs/D48/p4-mvn-test-run1.log","result":"编译败(DisplayName断言组件名 attempts→attempt)"}
+{"seq":6,"action":"mvn-test","phase":"P4","log":"logs/D48/p4-mvn-test-run2.log","result":"224用例 3F/16E(六类根因见 state §5)"}
+{"seq":7,"action":"mvn-test","phase":"P4","log":"logs/D48/p4-mvn-test-run3.log","result":"224/224 全绿 BUILD SUCCESS"}
+{"seq":8,"action":"mvn-test","phase":"P5","log":"logs/D48/p4-mvn-test-run4.log","result":"226/226 全绿(+T3MatrixReplayTest 2例) BUILD SUCCESS"}
+{"seq":9,"action":"startup-smoke","phase":"P5","log":"logs/D48/p5-smoke-state1-unset.log","result":"Started 6.094s /health=200 端口已清理"}
+{"seq":10,"action":"startup-smoke","phase":"P5","log":"logs/D48/p5-smoke-state2-false.log","result":"Started 6.724s /health=200 端口已清理"}
+{"seq":11,"action":"startup-smoke","phase":"P5","log":"logs/D48/p5-smoke-state3-true.log","result":"Started 6.229s /health=200 端口已清理"}
+{"seq":12,"action":"remote-model-call","phase":"ALL","result":"NOT RUN(0 次，本轮全 mock 端口，四态如实)"}
+{"seq":13,"action":"pg-connect","phase":"ALL","result":"NOT RUN(0 次)"}
+{"seq":14,"action":"mysql-connect","phase":"P0","result":"2 次(MySqlProbe48/48b 工单域取证，上段完成)；本段 0"}
+{"seq":15,"action":"grep-scan","phase":"P5","result":"KP5 ticketId/ticketNo/TK12 复扫 0 命中；端点 57/requireAdmin 8 文件实扫"}

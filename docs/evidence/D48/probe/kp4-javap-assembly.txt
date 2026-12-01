@@ -1,0 +1,8 @@
+
+  public org.springframework.ai.tool.definition.DefaultToolDefinition$Builder inputSchema(java.lang.String);
+
+
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> inputSchema(java.lang.String);
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> inputType(java.lang.reflect.Type);
+  public org.springframework.ai.tool.function.FunctionToolCallback$Builder<I, O> inputType(org.springframework.core.ParameterizedTypeReference<?>);
+
