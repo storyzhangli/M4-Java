@@ -275,8 +275,12 @@ public class RemoteAiChatService implements AiChatService {
         List<Message> messages = buildMessages(invocation);
         int executedCalls = 0;
         int rounds = 0;
-        // 同工具本回合计数——T3 子上限 ≤3 的判据来源（总闸 executedCalls 不变）。
+        // 同工具本回合计数——R1 工具无子上限（仅总闸），保留作 sameToolCalls 回落口径。
         java.util.Map<String, Integer> perToolCalls = new java.util.HashMap<>();
+        // D49 D9 上收：R2 族（query_maintenance_ticket/query_spare_part/query_spare_stock）
+        // 同回合<b>合计</b>子上限 ≤3——第 6 参对 R2 族工具传 r2Calls（族计数），R1 工具传同名计数。
+        // 算术前提见任务书 §7 assertB″（30000+3×8000+1×5000=59000≤60000，两闸与工具总数解耦）。
+        int r2Calls = 0;
         // R03-FIX1b：traceId 仅采信受控 String 值；缺键传 null，禁 String.valueOf 落审计 "null" 字面量
         Object traceIdValue = request.contextValues().get(ToolContextKeys.TOOL_CTX_TRACE_ID);
         String traceId = traceIdValue instanceof String t ? t : null;
@@ -304,12 +308,17 @@ public class RemoteAiChatService implements AiChatService {
                             "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\"}"));
                     continue;
                 }
+                boolean r2Family = "R2".equals(
+                        com.zl.d49.tool.meta.ToolRiskMetadata.of(call.name()).riskLevel());
                 ToolExecutionService.ToolInvocationResult result = executionService.execute(
                         call.name(), call.arguments(), request.contextValues(),
                         traceId, executedCalls,
-                        perToolCalls.getOrDefault(call.name(), 0));
+                        r2Family ? r2Calls : perToolCalls.getOrDefault(call.name(), 0));
                 executedCalls++;
                 perToolCalls.merge(call.name(), 1, Integer::sum);
+                if (r2Family) {
+                    r2Calls++;
+                }
                 results.add(new ToolResponseMessage.ToolResponse(call.id(), "function",
                         result.payloadJson()));
             }
