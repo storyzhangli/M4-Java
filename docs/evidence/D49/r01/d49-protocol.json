@@ -1,0 +1,34 @@
+{
+  "protocolId": "D49-R01-PROTOCOL",
+  "frozenAt": "2026-12-02T16:50:00+08:00",
+  "baseline": { "commit": "fc38ffb", "module": "D49/D49_ROQOSPI", "p1Commit": "862cdf6" },
+  "chain": ["fc38ffb", "862cdf6", "3c44164", "0fe0ea2", "4e2758d"],
+  "pushPolicy": "FORBIDDEN_THIS_ROUND",
+  "schemaShas": {
+    "T1": "06D3024F(1020B)",
+    "T2": "FD51CB5A(1403B)",
+    "T3": "82EAC28FBB2243656ECF4AACF869B8BBA9CFCAE42CDB8D5E28BE3B65D7D9E8FF(1186B)",
+    "T4": "AB7AE9F37C497CC1C9B6E29CEB6375BE282C0458E1B74B493A1E7966F4364EA2(1017B)",
+    "T5": "D78D384DC821171050BF1C3B608752B04E0821263B567BAE7D56720D28CB6E8D(1310B)",
+    "T4ExtendedCopy": "24E994C7(2043B)",
+    "catalog": { "pre": "FD2D35A0", "post": "9BB0CC42", "catalogVersion": "d45-r01-unchanged(additive-only)" }
+  },
+  "errorCodePolicy": {
+    "newCodeOnly": "5030 DATA_SOURCE_UNAVAILABLE",
+    "carrier": "ResultCode enum",
+    "toolOutcomeSevenValues": "FROZEN_NO_EXTENSION",
+    "matrixExclusion": "5030 禁进权限矩阵判定域（D49NegativeGateTest#denyCode5030NotInMatrix + 144 格 csv 零 5030 实测）"
+  },
+  "namingDecree": {
+    "rule": "D13/H12：新建表必须 one_/two_ 前缀且不带代际号；既有 d49_vector_store/com.zl.d49 包名/D49_ROQOSPI 模块保持原样禁改名",
+    "envKeyStyleSwitch": "本轮起新键 TOOL_T4_ENABLED/TOOL_T5_ENABLED 无代际前缀，与既有 D49_TOOL_T3_ENABLED 的风格差异属规则切换期必然结果（登记位=本件）",
+    "newTables": ["one_spare_stock(16col)", "one_auth_principal(9col)"],
+    "decoyTableBan": "java_demo.ai_m1_stock 全仓零引用（NEG-10 实测）"
+  },
+  "budgetLedger": {
+    "mvn": "13/14", "boot": "6/10", "mysql": "8/14", "pg": "0/6", "remoteModelCalls": "7/20",
+    "policy": "两级制——可逆动作软告警继续，仅不可逆动作硬闸（第三张表/ALTER/push/ToolOutcome 第8值/第2新码/改 D45 原条目/pom）",
+    "hardGateHits": 0
+  },
+  "countsDiscipline": "端点三层计数制（57 注解命中/20 含端点文件/requireAdmin 13 命中 9 文件），禁单数字口径（D48 教训）"
+}

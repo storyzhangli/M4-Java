@@ -1,0 +1,6 @@
+DELETE one_spare_stock rows=6
+VERIFY one_spare_stock count=0 OK
+STRUCT one_spare_stock cols=16
+DELETE one_auth_principal rows=5
+VERIFY one_auth_principal count=0 OK
+STRUCT one_auth_principal cols=9
