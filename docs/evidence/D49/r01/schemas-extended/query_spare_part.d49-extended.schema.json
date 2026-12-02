@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zl.d49/tools/query_spare_part.d49-extended.output.schema.json",
+  "title": "query_spare_part D49 出参时效扩展契约（allowedFieldsExtendedD49，D12）",
+  "description": "本件为 D49 授权①的**出参侧**契约副本：T4 运行时 inputSchema 仍为 D45 原文逐字节（SHA-256=AB7AE9F37C497CC1C9B6E29CEB6375BE282C0458E1B74B493A1E7966F4364EA2，1017B，双 SHA 中的原值位，入档不删 H5）。本副本仅声明 allowedFields 6→9 追加的三字段（文档侧时效语义，D12）；三字段禁命名含 stock、禁表述为库存时间（H2/H13）。原 6 项顺序与语义不变（C-02）。",
+  "type": "object",
+  "properties": {
+    "chunkId":   { "$comment": "原 allowedFields[0] 逐字保留位（机读真值以 catalog 为准，本件为出参契约声明副本）" },
+    "documentId":{ "$comment": "原 allowedFields[1]" },
+    "section":   { "$comment": "原 allowedFields[2]" },
+    "page":      { "$comment": "原 allowedFields[3]" },
+    "excerpt":   { "$comment": "原 allowedFields[4]（不可信数据包装，检索语义同 T2）" },
+    "origin":    { "$comment": "原 allowedFields[5]（恒 MANUAL_EXCERPT，H7 反冒充位）" },
+    "docVersion": {
+      "type": ["integer", "null"],
+      "description": "文档侧时效（追加位①）：document_chunk_index.version；禁取记录写入时刻顶替（C-08）"
+    },
+    "docUpdatedAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "文档侧时效（追加位②）：document_chunk_index.updated_at 的 ISO-8601 表述；非库存时间（H2）"
+    },
+    "excerptStaleness": {
+      "type": "string",
+      "enum": ["ACTIVE", "DEPRECATED", "UNKNOWN"],
+      "description": "文档侧时效（追加位③）：knowledge_document.lifecycle_status 映射；表述限「文档版本陈旧」禁表述为库存过期（D5）；载体缺失=UNKNOWN，禁默认 ACTIVE"
+    }
+  },
+  "additionalProperties": false
+}

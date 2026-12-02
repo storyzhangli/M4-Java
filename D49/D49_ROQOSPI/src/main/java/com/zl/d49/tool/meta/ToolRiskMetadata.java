@@ -83,6 +83,43 @@ public record ToolRiskMetadata(String toolName,
                     + "跨租户 DENY 4030");
 
     /**
+     * T4 实例：D45 catalog query_spare_part 逐字冻结值（R2/NONE/MISSING/8000/6 字段，
+     * allowedFields 原序原样——D49 授权①的时效三元组走 catalog 追加键
+     * {@code allowedFieldsExtendedD49}（D12），本 6 项禁自扩）。
+     * 身份=手册摘录检索（非库存/非价格，C-6/H2）；dataSource 机读值=corpus（检索语义同
+     * T2，audit schema 封闭枚举内取值，同「catalog 长句属叙事注记」裁决范式）；
+     * dataOrigin=MISSING 为 catalog 逐字（库存台账语义无源——T5 上线不改变 T4 该值，H13）。
+     */
+    public static final ToolRiskMetadata T4_SPARE_PART = new ToolRiskMetadata(
+            "query_spare_part",
+            "R2",
+            "NONE",
+            "MISSING",
+            "corpus",
+            8000L,
+            List.of("chunkId", "documentId", "section", "page", "excerpt", "origin"),
+            "同 T2：检索结果逐 chunk PermissionScope.matches(chunkTenant, chunkDept, chunkDevice)"
+                    + " 过滤，Top-K 之前下推；跨租户 DENY 4030");
+
+    /**
+     * T5 实例：D49 授权②新增（catalog 追加条目逐字，任务书 §8.3）。
+     * dataOrigin=AVAILABLE（建表后由 MISSING 转正，转正依据登记协议件——KP9 建表实证）；
+     * origin=SPARE_STOCK_RECORD；权限键三件套（tenantId/deptId）与 freshness_ttl_ms
+     * <b>禁入出参</b>（H3）；allowedFields=§8.2 出参白名单 10 项。
+     */
+    public static final ToolRiskMetadata T5_SPARE_STOCK = new ToolRiskMetadata(
+            "query_spare_stock",
+            "R2",
+            "NONE",
+            "AVAILABLE",
+            "spare_stock_table",
+            8000L,
+            List.of("partCode", "partName", "deviceModel", "availability", "quantity",
+                    "quantityUnit", "stockUpdatedAt", "isStale", "sourceSystem", "origin"),
+            "权限按 tenant_id/dept_id 服务端下推且先于分页与 limit（S-07）；"
+                    + "越权 DENY 4030；数据源不可达 BACKEND_FAIL+5030（D15，禁进矩阵）");
+
+    /**
      * 未注册/未实装工具名的审计元数据（§3.3/CC-1：元数据记 UNKNOWN，
      * <b>禁再默认取 T1 面</b>——D46 FIX-2 只修了名字忠实，本轮补元数据忠实）。
      */
@@ -98,7 +135,8 @@ public record ToolRiskMetadata(String toolName,
 
     /**
      * 按实际 toolName 查表分派（H7 必修：替代 ToolExecutionService 的 T1 硬编码）。
-     * T1/T2/T3 → 注册实例；其余 → {@link #UNKNOWN_METADATA}（调用方负责把实际名记入审计）。
+     * T1/T2/T3/T4/T5 → 注册实例（C-07：禁回落 UNKNOWN）；其余 → {@link #UNKNOWN_METADATA}
+     * （调用方负责把实际名记入审计）。
      */
     public static ToolRiskMetadata of(String toolName) {
         if (T1_DEVICE_STATUS.toolName().equals(toolName)) {
@@ -109,6 +147,12 @@ public record ToolRiskMetadata(String toolName,
         }
         if (T3_MAINTENANCE_TICKET.toolName().equals(toolName)) {
             return T3_MAINTENANCE_TICKET;
+        }
+        if (T4_SPARE_PART.toolName().equals(toolName)) {
+            return T4_SPARE_PART;
+        }
+        if (T5_SPARE_STOCK.toolName().equals(toolName)) {
+            return T5_SPARE_STOCK;
         }
         return UNKNOWN_METADATA;
     }

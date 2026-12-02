@@ -250,10 +250,17 @@ app:
   # 新增：工具执行体开关面。C-5/D6——T3 query_maintenance_ticket 执行体默认禁用，
   # 三态语义：环境变量未设或 false=DISABLED 显式回断（禁静默空）；true=启用（须用户授权）。
   # 装配 Bean 存在性≠启用（ToolRegistry T3 Bean 恒常装配，开关唯一裁决在执行体）。
+  # D49 追加 T4/T5 同型三态。新键名按 H12 命名令不带代际号（TOOL_T4_ENABLED/TOOL_T5_ENABLED），
+  # 与既有 D49_TOOL_T3_ENABLED 的风格差异属规则切换期必然结果，登记于 d49-protocol.json（D13），
+  # 禁为求统一回改既有键。R2 族（T3+T4+T5）同轮合计子上限 ≤3（D9/D14，两闸预算口径）。
   # ------------------------------------------------------------------
   tool:
     t3:
       enabled: ${D49_TOOL_T3_ENABLED:false}
+    t4:
+      enabled: ${TOOL_T4_ENABLED:false}
+    t5:
+      enabled: ${TOOL_T5_ENABLED:false}
   # ------------------------------------------------------------------
   # 新增：pgvector 独立连接与正式向量表（与 MySQL 主数据源隔离）。
   # 密码通过环境变量 PGVECTOR_DB_PASSWORD 注入，冒号后仅为本地开发默认值，生产必须覆盖。

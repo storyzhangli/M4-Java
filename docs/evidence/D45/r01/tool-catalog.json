@@ -79,7 +79,34 @@
       "failureSemantics": "INVALID_ARGS / PERMISSION_DENIED / EMPTY / DISABLED",
       "auditEvent": "TOOL_CALL(dataOrigin=MISSING, dataSource=corpus)",
       "reviewStatus": "ACCEPT-WITH-CONDITION",
-      "conditions": ["C-6 库存/价格语义永久不入本工具（如业务需要=另立工具+完整授权建模评审）", "C-5 执行体默认禁用"]
+      "conditions": ["C-6 库存/价格语义永久不入本工具（如业务需要=另立工具+完整授权建模评审）", "C-5 执行体默认禁用"],
+      "allowedFieldsExtendedD49": {
+        "registration": "D49 授权①追加键（原 allowedFields 6 项逐字节不动，D12）；扩展 Schema 副本双 SHA 登记 docs/evidence/D49/r01/d49-protocol.json",
+        "docVersion": {"type": "integer", "source": "document_chunk_index.version", "semantics": "文档侧版本时效（非库存语义）"},
+        "docUpdatedAt": {"type": "string(ISO-8601)", "source": "document_chunk_index.updated_at", "semantics": "摘录所在 chunk 的文档更新时刻；禁取记录写入时刻顶替（C-08）"},
+        "excerptStaleness": {"type": "string", "enum": ["ACTIVE", "DEPRECATED", "UNKNOWN"], "source": "knowledge_document.lifecycle_status", "semantics": "文档陈旧三态；表述限「文档版本陈旧」禁表述为库存过期（D5）"}
+      }
+    },
+    {
+      "name": "query_spare_stock",
+      "description": "查询备件库存记录（可用状态/数量/单位/库存时刻/新鲜度），库存台账语义；非手册摘录本体。",
+      "riskLevel": "R2",
+      "sideEffect": "NONE",
+      "dataOrigin": "AVAILABLE",
+      "dataSource": "ai_db.one_spare_stock（D49 授权②建表，KP9 快照实证；转正依据=建表前后 information_schema 留痕，MISSING→AVAILABLE）",
+      "allowedFields": ["partCode", "partName", "deviceModel", "availability", "quantity", "quantityUnit", "stockUpdatedAt", "isStale", "sourceSystem", "origin"],
+      "rejectedFields": {
+        "tenantId/deptId": "服务端权限键禁入出参（H3）",
+        "freshnessTtlMs": "内部判定参数禁入出参（§8.2）",
+        "manualExcerpt": "手册摘录属 T4 职责，T5 禁串轨（H13）"
+      },
+      "outputInvariant": "origin=SPARE_STOCK_RECORD；availability 四态封闭 IN_STOCK/OUT_OF_STOCK/UNKNOWN/STALE（S-02）；quantity NULL=未知与 0=零库存禁折叠（KP10）；quantity 有值必带 quantity_unit（S-03）；STALE=成功态非失败态",
+      "deadlineMs": 8000,
+      "authzRule": "tenant_id/dept_id 服务端下推且先于分页与 limit（S-07）；越权 DENIED 4030",
+      "failureSemantics": "INVALID_ARGS(4001) / PERMISSION_DENIED(4030) / EMPTY(确无库存记录，HTTP 200 非失败) / DISABLED / BACKEND_FAIL(数据源不可达=5030 DATA_SOURCE_UNAVAILABLE，D15)",
+      "auditEvent": "TOOL_CALL(dataOrigin=AVAILABLE, dataSource=spare_stock_table)",
+      "reviewStatus": "ACCEPT-WITH-CONDITION",
+      "conditions": ["D49 授权②=另立工具+完整授权建模评审（C-6 合法出口，T4 语义不受影响）", "5030 禁进权限矩阵（H9-②）", "工具链零业务写（S-05，insert/update 计数=0，DDL 除外）", "合成数据 TEST- 前缀测后清理复验 0 行（§8.4）"]
     }
   ],
   "toolContextContract": {

@@ -13,8 +13,8 @@ import java.nio.charset.StandardCharsets;
 /**
  * 契约原样装配工厂（H9/D45 R-G2：手工 inputSchema，禁 victools 反射生成，禁手抄改写）。
  *
- * <p>D45 冻结 Schema（{@code docs\evidence\D45\r01\schemas\} 四件中的 T1/T2/T3）以
- * <b>逐字节副本</b>形式置于 classpath {@code tools/}（D49 骨架代际扁平化目录，
+ * <p>D45 冻结 Schema（{@code docs\evidence\D45\r01\schemas\} 四件 T1/T2/T3/T4，T4 由
+ * D49 KP3 迁入）以 <b>逐字节副本</b>形式置于 classpath {@code tools/}（D49 骨架代际扁平化目录，
  * 常量路径与磁盘实况一致——R03 扫描 D7 口径纠偏：旧注释误写 {@code d49/tools/}），
  * 本工厂读入原文直接喂给
  * {@link DefaultToolDefinition.Builder#inputSchema(String)}——运行时
@@ -75,9 +75,8 @@ public final class ToolDefinitionFactory {
     }
 
     /**
-     * T3 Schema 的 classpath 资源路径（R01 KP3 逐字节迁入自 D45，
+     * T3 Schema 的 classpath 资源路径（D48 R01 KP3 逐字节迁入自 D45，
      * SHA-256=82EAC28F…D9E8FF 登记于 d49-protocol.json schemaSha256）。
-     * T4（query_spare_part）本轮不消费、按 D7 裁决<b>禁顺手迁入</b>。
      */
     public static final String T3_SCHEMA_RESOURCE = "tools/query_maintenance_ticket.schema.json";
 
@@ -100,6 +99,33 @@ public final class ToolDefinitionFactory {
     /** 读取 T3 classpath Schema 原文（UTF-8，逐字节）。 */
     public static String rawT3Schema() {
         return readRaw(T3_SCHEMA_RESOURCE);
+    }
+
+    /**
+     * T4 Schema 的 classpath 资源路径（D49 KP3 逐字节迁入自 D45，
+     * SHA-256=AB7AE9F3…64EA2（1017B）登记于 d49-protocol.json schemaSha256；H5 恒等断言对象）。
+     * 旧注释「禁顺手迁入」属 D1 放大表述，已按契约原文纠偏。
+     */
+    public static final String T4_SCHEMA_RESOURCE = "tools/query_spare_part.schema.json";
+
+    /** T4 description 逐字取 D45 tool-catalog query_spare_part.description（H4 原样消费，含「非库存查询、非价格查询」限定语——L5 防幻觉第一道闸，NEG-08）。 */
+    public static final String T4_DESCRIPTION =
+            "在手册语料中检索备件相关条目文本（非库存查询、非价格查询）。";
+
+    /**
+     * 组装 T4 ToolDefinition：三要素全部原样（与 T1/T2/T3 同法禁字段级重拼）。
+     */
+    public static ToolDefinition forSparePartSearch() {
+        return DefaultToolDefinition.builder()
+                .name(ToolNames.QUERY_SPARE_PART)
+                .description(T4_DESCRIPTION)
+                .inputSchema(rawT4Schema())
+                .build();
+    }
+
+    /** 读取 T4 classpath Schema 原文（UTF-8，逐字节）。 */
+    public static String rawT4Schema() {
+        return readRaw(T4_SCHEMA_RESOURCE);
     }
 
     private static String readRaw(String resource) {

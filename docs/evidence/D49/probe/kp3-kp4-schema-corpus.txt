@@ -1,0 +1,3 @@
+KP3 D45 T4 schema SHA256=AB7AE9F37C497CC1C9B6E29CEB6375BE282C0458E1B74B493A1E7966F4364EA2 (1017B)
+KP4 corpus=resources/knowledge/equipment-fault-corpus.json 3388B: 备件=1 更换=3 库存=0 数量=0 价格=0 现货=0 stock=0 quantity=0 price=0 有货=0 缺货=0 0件=0
+判定: 库存语义零载体, 任何有货结论=幻觉, REJECT 获实测背书 (H2/KP4 PASS)
