@@ -60,6 +60,10 @@ public class ToolExecutionService {
     private final FaultManualSearchTool faultManualSearchTool;
     /** 新增装配（null=T3 未装配，注册表不含该键→显式失败支，同 R01 纪律）。 */
     private final MaintenanceTicketTool maintenanceTicketTool;
+    /** D49 装配（null=T4 未装配，注册表不含该键→显式 UNKNOWN 失败支，同 D9 纪律）。 */
+    private final SparePartTool sparePartTool;
+    /** D49 装配（null=T5 未装配；两轨物理分离 H13，注册互不依赖）。 */
+    private final SpareStockTool spareStockTool;
     private final ToolInputValidator validator;
     private final ToolAuditRecorder auditRecorder;
     private final AccessProperties accessProperties;
@@ -85,7 +89,7 @@ public class ToolExecutionService {
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
-        this(deviceStatusTool, null, null, validator, auditRecorder, accessProperties);
+        this(deviceStatusTool, null, null, null, null, validator, auditRecorder, accessProperties);
     }
 
     public ToolExecutionService(DeviceStatusTool deviceStatusTool,
@@ -93,8 +97,19 @@ public class ToolExecutionService {
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
-        this(deviceStatusTool, faultManualSearchTool, null, validator, auditRecorder,
-                accessProperties);
+        this(deviceStatusTool, faultManualSearchTool, null, null, null, validator,
+                auditRecorder, accessProperties);
+    }
+
+    /** D49 前的 6 参首选（D48 测试夹具在用——保留为兼容委托，新工具传 null=显式失败支）。 */
+    public ToolExecutionService(DeviceStatusTool deviceStatusTool,
+                                FaultManualSearchTool faultManualSearchTool,
+                                MaintenanceTicketTool maintenanceTicketTool,
+                                ToolInputValidator validator,
+                                ToolAuditRecorder auditRecorder,
+                                AccessProperties accessProperties) {
+        this(deviceStatusTool, faultManualSearchTool, maintenanceTicketTool, null, null,
+                validator, auditRecorder, accessProperties);
     }
 
     // R02 DEFECT-1 教训沿袭（H6）：多构造器 @Component 必须 @Autowired 显式首选，
@@ -103,12 +118,16 @@ public class ToolExecutionService {
     public ToolExecutionService(DeviceStatusTool deviceStatusTool,
                                 FaultManualSearchTool faultManualSearchTool,
                                 MaintenanceTicketTool maintenanceTicketTool,
+                                SparePartTool sparePartTool,
+                                SpareStockTool spareStockTool,
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
         this.deviceStatusTool = deviceStatusTool;
         this.faultManualSearchTool = faultManualSearchTool;
         this.maintenanceTicketTool = maintenanceTicketTool;
+        this.sparePartTool = sparePartTool;
+        this.spareStockTool = spareStockTool;
         this.validator = validator;
         this.auditRecorder = auditRecorder;
         this.accessProperties = accessProperties;
@@ -118,6 +137,13 @@ public class ToolExecutionService {
         }
         if (maintenanceTicketTool != null) {
             this.invokers.put(ToolNames.QUERY_MAINTENANCE_TICKET, this::executeMaintenanceTicket);
+        }
+        // D49 红利兑现：D9 注册表使新工具接入=一行 put（任务书 P2 注记）
+        if (sparePartTool != null) {
+            this.invokers.put(ToolNames.QUERY_SPARE_PART, this::executeSparePart);
+        }
+        if (spareStockTool != null) {
+            this.invokers.put(ToolNames.QUERY_SPARE_STOCK, this::executeSpareStock);
         }
     }
 
@@ -402,8 +428,11 @@ public class ToolExecutionService {
      * （违规 4001 不进执行体）③deadline 单源 8000+BACKEND_FAIL 剩余预算重试（sideEffect=NONE
      * 只读幂等成立）④审计 dataOrigin=<b>MISSING</b>（catalog auditEvent：MISSING 被调用在日志面
      * 直接可发现）dataSource=conversation_projection（注册值，无覆写路）。
-     * D10 子上限：sameToolCalls（缺省以 priorCalls 保守回落）≥3=RESOURCE_GUARD 5002——
-     * 预算推导 4000×3=12000≤60000（任务书 §6.1，T2 满额 2 次 42000 并存时 59000≤60000）。
+     * D49 D9 上收（沿 D10）：第 6 参对 <b>R2 族</b>（T3/T4/T5）= 同回合<b>族合计</b>计数、
+     * 对 R1 工具=同名计数；族合计 ≥3=RESOURCE_GUARD 5002——预算推导（§7 assertB″ 可达口径，
+     * D14）30000+3×8000+1×5000=59000≤60000 余量 1000；R2×4=62000 破预算故族 ≤3。
+     * 旧注释「4000×3=12000」为 D48 R01 期草案残留（与 MaintenanceTicketTool L65 同型，
+     * D49 扫描发现并根治——教训「同一错误式可能存于多处」）。
      */
     private ToolInvocationResult executeMaintenanceTicket(String rawInputJson, Map<String, Object> ctx,
                                                           String traceId, ToolRiskMetadata meta,
@@ -411,8 +440,8 @@ public class ToolExecutionService {
                                                           Integer sameToolCalls, long start) {
         int effectiveSame = sameToolCalls != null ? sameToolCalls : priorCalls;
         if (effectiveSame >= MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN) {
-            log.warn("RESOURCE_GUARD tool=query_maintenance_ticket sameToolCalls={} 达同工具子上限={}，"
-                    + "拒绝执行（D10，非 HTTP 码语义）", effectiveSame,
+            log.warn("RESOURCE_GUARD tool=query_maintenance_ticket sameR2Calls={} 达 R2 族子上限={}，"
+                    + "拒绝执行（D9，非 HTTP 码语义）", effectiveSame,
                     MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN);
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
                     "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\","
@@ -502,6 +531,221 @@ public class ToolExecutionService {
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
         audit(meta, null, null, traceId, ctx, result, rawInputJson, originalKeys,
+                ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
+                effectiveDeadline, resultBytes, start);
+        return result;
+    }
+
+    /**
+     * T4 手册摘录支路（D49 P2）：与 T2/T3 同纪律——解析+身份剥离 → D45 T4 Schema 前置
+     * （partKeyword required/faultCode pattern，违规 4001 不进执行体）→ deadline 单源
+     * 8000（catalog 冻结）+BACKEND_FAIL 剩余预算重试（sideEffect=NONE）→ 审计。
+     * R2 族子上限（D9）：族合计（T3+T4+T5 同回合）≥3=RESOURCE_GUARD 5002，第 6 参承载
+     * 族计数；dataSource=执行体实际命中路（corpus/rag_vector_store，审计覆写位）。
+     */
+    private ToolInvocationResult executeSparePart(String rawInputJson, Map<String, Object> ctx,
+                                                  String traceId, ToolRiskMetadata meta,
+                                                  Long deadline, int priorCalls,
+                                                  Integer sameToolCalls, long start) {
+        int effectiveFamily = sameToolCalls != null ? sameToolCalls : priorCalls;
+        if (effectiveFamily >= MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN) {
+            log.warn("RESOURCE_GUARD tool=query_spare_part sameR2Calls={} 达 R2 族子上限={}（D9）",
+                    effectiveFamily, MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN);
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
+                    "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\","
+                    + "\"message\":\"本回合该工具调用次数已达上限\"}", 1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        JsonNode root;
+        try {
+            root = mapper.readTree(rawInputJson == null ? "" : rawInputJson);
+        } catch (Exception parseFailure) {
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"toolInput 非法 JSON\"}",
+                    1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        List<String> originalKeys = new ArrayList<>();
+        List<String> ignoredIdentity = new ArrayList<>();
+        JsonNode cleaned = root;
+        if (root instanceof ObjectNode obj) {
+            obj.fieldNames().forEachRemaining(originalKeys::add);
+            for (String forbidden : ToolContextKeys.FORBIDDEN_IDENTITY_FIELDS) {
+                if (obj.has(forbidden)) {
+                    obj.remove(forbidden);
+                    ignoredIdentity.add(forbidden);
+                }
+            }
+            cleaned = obj;
+        }
+        List<String> violations = validator.validateSparePartInput(cleaned.toString());
+        if (!violations.isEmpty()) {
+            log.info("INVALID_ARGS tool=query_spare_part violationCount={}（参数原文不落日志）",
+                    violations.size());
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\","
+                    + "\"message\":\"备件摘录检索参数不合法（partKeyword 必填，faultCode 需匹配模式）\"}",
+                    1, List.copyOf(ignoredIdentity));
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, originalKeys,
+                    ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity), null, null, start);
+            return r;
+        }
+
+        SparePartTool.SparePartArgs args = new SparePartTool.SparePartArgs(
+                root.hasNonNull("partKeyword") ? root.path("partKeyword").asText() : null,
+                root.hasNonNull("deviceModel") ? root.path("deviceModel").asText() : null,
+                root.hasNonNull("faultCode") ? root.path("faultCode").asText() : null);
+        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        ToolContext toolContext = new ToolContext(ctx);
+        Callable<SparePartTool.SearchOutcome> call =
+                () -> sparePartTool.search(args, toolContext);
+
+        int attempts = 1;
+        ToolOutcome outcome;
+        String code;
+        String payload;
+        Integer resultBytes;
+        String dataSource;
+        try {
+            long execStart = System.nanoTime();
+            SparePartTool.SearchOutcome exec = runWithDeadline(call, effectiveDeadline);
+            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
+                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
+                if (remainingMs > 0) {
+                    attempts = 2;
+                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（FIX-5 预算继承）
+                }
+            }
+            outcome = exec.outcome();
+            code = exec.errorCode();
+            payload = exec.payloadJson();
+            resultBytes = exec.resultBytes();
+            dataSource = exec.dataSource();
+        } catch (TimeoutException timeout) {
+            outcome = ToolOutcome.TIMEOUT;
+            code = "5002";
+            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
+            resultBytes = null;
+            dataSource = null;
+        } catch (Exception unexpected) {
+            log.warn("工具执行未预期异常 tool=query_spare_part :: {}",
+                    unexpected.getClass().getName());
+            outcome = ToolOutcome.BACKEND_FAIL;
+            code = "5000";
+            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            resultBytes = null;
+            dataSource = null;
+        }
+
+        ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
+                List.copyOf(ignoredIdentity));
+        audit(meta, null, dataSource, traceId, ctx, result, rawInputJson, originalKeys,
+                ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
+                effectiveDeadline, resultBytes, start);
+        return result;
+    }
+
+    /**
+     * T5 库存支路（D49 P3）：同纪律；差异点=①oneOf 二选一由 T5 Schema 前置强制（NEG 锚点）
+     * ②数据源故障在执行体已分辨为 5030（D15），本层透传不覆写；③审计 dataSource=
+     * mysql:one_spare_stock（转正后固定源，H11 可发现位）。
+     */
+    private ToolInvocationResult executeSpareStock(String rawInputJson, Map<String, Object> ctx,
+                                                   String traceId, ToolRiskMetadata meta,
+                                                   Long deadline, int priorCalls,
+                                                   Integer sameToolCalls, long start) {
+        int effectiveFamily = sameToolCalls != null ? sameToolCalls : priorCalls;
+        if (effectiveFamily >= MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN) {
+            log.warn("RESOURCE_GUARD tool=query_spare_stock sameR2Calls={} 达 R2 族子上限={}（D9）",
+                    effectiveFamily, MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN);
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
+                    "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\","
+                    + "\"message\":\"本回合该工具调用次数已达上限\"}", 1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        JsonNode root;
+        try {
+            root = mapper.readTree(rawInputJson == null ? "" : rawInputJson);
+        } catch (Exception parseFailure) {
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"toolInput 非法 JSON\"}",
+                    1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        List<String> originalKeys = new ArrayList<>();
+        List<String> ignoredIdentity = new ArrayList<>();
+        JsonNode cleaned = root;
+        if (root instanceof ObjectNode obj) {
+            obj.fieldNames().forEachRemaining(originalKeys::add);
+            for (String forbidden : ToolContextKeys.FORBIDDEN_IDENTITY_FIELDS) {
+                if (obj.has(forbidden)) {
+                    obj.remove(forbidden);
+                    ignoredIdentity.add(forbidden);
+                }
+            }
+            cleaned = obj;
+        }
+        List<String> violations = validator.validateSpareStockInput(cleaned.toString());
+        if (!violations.isEmpty()) {
+            log.info("INVALID_ARGS tool=query_spare_stock violationCount={}（参数原文不落日志）",
+                    violations.size());
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\","
+                    + "\"message\":\"库存查询参数不合法（partCode 与 deviceModel 恰选其一）\"}",
+                    1, List.copyOf(ignoredIdentity));
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, originalKeys,
+                    ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity), null, null, start);
+            return r;
+        }
+
+        SpareStockTool.SpareStockArgs args = new SpareStockTool.SpareStockArgs(
+                root.hasNonNull("partCode") ? root.path("partCode").asText() : null,
+                root.hasNonNull("deviceModel") ? root.path("deviceModel").asText() : null);
+        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        ToolContext toolContext = new ToolContext(ctx);
+        Callable<SpareStockTool.StockOutcome> call =
+                () -> spareStockTool.search(args, toolContext);
+
+        int attempts = 1;
+        ToolOutcome outcome;
+        String code;
+        String payload;
+        Integer resultBytes;
+        try {
+            long execStart = System.nanoTime();
+            SpareStockTool.StockOutcome exec = runWithDeadline(call, effectiveDeadline);
+            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
+                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
+                if (remainingMs > 0) {
+                    attempts = 2;
+                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（S-05 零业务写成立）
+                }
+            }
+            outcome = exec.outcome();
+            code = exec.errorCode();
+            payload = exec.payloadJson();
+            resultBytes = exec.resultBytes();
+        } catch (TimeoutException timeout) {
+            outcome = ToolOutcome.TIMEOUT;
+            code = "5002";
+            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
+            resultBytes = null;
+        } catch (Exception unexpected) {
+            log.warn("工具执行未预期异常 tool=query_spare_stock :: {}",
+                    unexpected.getClass().getName());
+            outcome = ToolOutcome.BACKEND_FAIL;
+            code = "5000";
+            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            resultBytes = null;
+        }
+
+        ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
+                List.copyOf(ignoredIdentity));
+        audit(meta, null, "mysql:one_spare_stock", traceId, ctx, result, rawInputJson, originalKeys,
                 ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
                 effectiveDeadline, resultBytes, start);
         return result;

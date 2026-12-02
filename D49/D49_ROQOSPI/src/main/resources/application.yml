@@ -335,7 +335,7 @@ app:
   # H2：enabled 默认 false——缺省时 access 全套 Bean 不装配、过滤器不拦截，
   #     检索/会话/raw 端点与引入前逐字节一致（C05 证明）。
   # 取证矩阵经环境变量 ACCESS_ENABLED=true 启动注入（不落盘、不入 Git 修改）。
-  # H9：本节零密钥；Bearer 凭据只存 MySQL d49_auth_principal（SHA-256 哈希），
+  # H9：本节零密钥；Bearer 凭据只存 MySQL one_auth_principal（SHA-256 哈希，D49 H12 命名令），
   #     明文仅在 docs/temp_docs/D49/auth/fixture-tokens.json 夹具（禁提交）。
   # ------------------------------------------------------------------
   access:

@@ -1,0 +1,53 @@
+CONNECT OK 9.7.0-commercial
+=== PRE-SNAPSHOT ===
+  NONE（两张新表均不在册）
+DDL OK(x2 idempotent): one_spare_stock
+DDL OK(x2 idempotent): one_auth_principal
+=== POST-SNAPSHOT ===
+  EXISTS one_auth_principal
+  EXISTS one_spare_stock
+=== SHOW CREATE one_spare_stock ===
+CREATE TABLE `one_spare_stock` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '代理主键',
+  `stock_record_id` varchar(64) NOT NULL COMMENT '业务标识（服务端生成，全局唯一）',
+  `part_code` varchar(64) NOT NULL COMMENT '备件编码（T5 精确谓词入参）',
+  `part_name` varchar(128) DEFAULT NULL COMMENT '备件名称（展示位）',
+  `device_model` varchar(64) DEFAULT NULL COMMENT '适配设备型号（T5 范围谓词入参）',
+  `availability` varchar(16) NOT NULL COMMENT '可用态四值封闭：IN_STOCK/OUT_OF_STOCK/UNKNOWN/STALE（S-02）',
+  `quantity` int DEFAULT NULL COMMENT '数量：NULL=未记载、0=无库存，语义不同禁折叠（KP10）',
+  `quantity_unit` varchar(16) DEFAULT NULL COMMENT '计量单位，与 quantity 成对（S-03，禁裸数字语义）',
+  `stock_updated_at` datetime DEFAULT NULL COMMENT '库存实际变动时刻（≠created_at/updated_at，S-04）',
+  `freshness_ttl_ms` bigint NOT NULL COMMENT '新鲜度窗口毫秒（STALE 判定参数，禁入工具出参）',
+  `source_system` varchar(64) DEFAULT NULL COMMENT '来源系统标识（出参 sourceSystem）',
+  `tenant_id` varchar(64) NOT NULL COMMENT '租户权限键（服务端列，H3 禁入出参）',
+  `dept_id` varchar(64) NOT NULL COMMENT '部门权限键（服务端列，H3 禁入出参）',
+  `content_hash` char(64) DEFAULT NULL COMMENT '行内容哈希（台账一致性位，禁入出参）',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '行创建时刻（台账管理语义）',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '行修改时刻（台账管理语义）',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_stock_record_id` (`stock_record_id`),
+  UNIQUE KEY `uk_part_tenant` (`part_code`,`tenant_id`),
+  KEY `idx_availability_stock_updated` (`availability`,`stock_updated_at`),
+  KEY `idx_tenant_dept` (`tenant_id`,`dept_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='备件库存台账（T5 唯一数据源；工具链零业务写 S-05，写入仅 temp_docs 装载脚本 TEST- 前缀合成数据）'
+COLUMN_COUNT one_spare_stock = 16
+=== SHOW CREATE one_auth_principal ===
+CREATE TABLE `one_auth_principal` (
+  `token_sha256` char(64) NOT NULL COMMENT 'Bearer 凭据 SHA-256（小写十六进制；明文永久禁入表）',
+  `user_id` varchar(64) NOT NULL COMMENT '用户标识（服务端权威身份，H3）',
+  `tenant_id` varchar(64) NOT NULL COMMENT '租户键（PermissionScope 代数输入）',
+  `dept_id` varchar(64) NOT NULL COMMENT '部门键（USER 角色 dept eq 或通配 *）',
+  `device_scopes` text COMMENT '设备授权 JSON 数组；NULL/空=无专属设备（fail-closed 空集）',
+  `role` varchar(16) NOT NULL COMMENT '角色：USER/ADMIN（AuthRole.fromStorage 封闭解析）',
+  `enabled` tinyint NOT NULL DEFAULT '0' COMMENT '启用位：0=停用（停用≠删除，deny-first）',
+  `expires_at` datetime DEFAULT NULL COMMENT '过期时刻；NULL=不过期（本地测试态）；过期行 fail-closed',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '行创建时刻',
+  PRIMARY KEY (`token_sha256`),
+  KEY `idx_user_tenant` (`user_id`,`tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='凭据表（ACCESS_ENABLED 端到端 4030 判定源；仅 SELECT 消费，装载走 temp_docs 脚本）'
+COLUMN_COUNT one_auth_principal = 9
+=== one_* TABLE INVENTORY ===
+  one_auth_principal
+  one_document_chunk_index
+  one_document_vector_index
+  one_spare_stock

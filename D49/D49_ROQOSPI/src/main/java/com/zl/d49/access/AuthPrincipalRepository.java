@@ -13,7 +13,10 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
- * 凭据表只读仓储（MySQL ai_db.d49_auth_principal，服务端权威身份源，H3）。
+ * 凭据表只读仓储（MySQL ai_db.one_auth_principal，服务端权威身份源，H3）。
+ *
+ * <p>表名 D49 H12 命名令转正：骨架继承位 {@code d49_auth_principal}（从未建=空头）
+ * 统一改为 {@code one_auth_principal}，与本轮 P3 真连建表实证一致。</p>
  *
  * <p>仅 SELECT；存储不可达（DataAccessException）不吞异常、不降级——由过滤器
  * 映射为 STORE_UNREACHABLE 并 fail-closed（H5）。</p>
@@ -25,7 +28,7 @@ public class AuthPrincipalRepository {
 
     private static final String SELECT_BY_HASH =
             "SELECT token_sha256, user_id, tenant_id, dept_id, device_scopes, role, enabled, expires_at "
-                    + "FROM d49_auth_principal WHERE token_sha256 = ?";
+                    + "FROM one_auth_principal WHERE token_sha256 = ?";
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;

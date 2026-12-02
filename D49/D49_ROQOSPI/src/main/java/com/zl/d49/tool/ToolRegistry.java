@@ -73,4 +73,38 @@ public class ToolRegistry {
                 .inputType(MaintenanceTicketTool.TicketArgs.class)
                 .build();
     }
+
+    /**
+     * T4 装配（D49 P2）：委托同一入口 {@link SparePartTool#search}（C12 双入口等价）；
+     * inputSchema=D45 原文逐字节迁入（KP3 SHA 恒等冻结，H5 断言对象）。
+     * 三态开关由执行体 {@code app.tool.t4.enabled}（TOOL_T4_ENABLED）承载。
+     */
+    @Bean
+    public ToolCallback sparePartToolCallback(SparePartTool sparePartTool) {
+        return FunctionToolCallback
+                .<SparePartTool.SparePartArgs, SparePartTool.SearchOutcome>builder(
+                        ToolNames.QUERY_SPARE_PART,
+                        (args, context) -> sparePartTool.search(args, context))
+                .description(ToolDefinitionFactory.T4_DESCRIPTION)
+                .inputSchema(ToolDefinitionFactory.rawT4Schema())
+                .inputType(SparePartTool.SparePartArgs.class)
+                .build();
+    }
+
+    /**
+     * T5 装配（D49 P3）：委托同一入口 {@link SpareStockTool#search}；
+     * inputSchema=T5 新件（oneOf 二选一，SHA D78D384D… 台账）；
+     * 开关 {@code app.tool.t5.enabled}（TOOL_T5_ENABLED）。
+     */
+    @Bean
+    public ToolCallback spareStockToolCallback(SpareStockTool spareStockTool) {
+        return FunctionToolCallback
+                .<SpareStockTool.SpareStockArgs, SpareStockTool.StockOutcome>builder(
+                        ToolNames.QUERY_SPARE_STOCK,
+                        (args, context) -> spareStockTool.search(args, context))
+                .description(ToolDefinitionFactory.T5_DESCRIPTION)
+                .inputSchema(ToolDefinitionFactory.rawT5Schema())
+                .inputType(SpareStockTool.SpareStockArgs.class)
+                .build();
+    }
 }

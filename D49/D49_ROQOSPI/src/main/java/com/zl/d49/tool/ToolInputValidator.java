@@ -43,6 +43,12 @@ public class ToolInputValidator {
     /** T3 载荷校验入口（anyOf 防全量枚举谓词约束由此 Schema 前置生效）。 */
     private volatile Schema t3SchemaField;
 
+    /** T4 载荷校验入口（D49：required=partKeyword + faultCode pattern 全量前置）。 */
+    private volatile Schema t4SchemaField;
+
+    /** T5 载荷校验入口（D49：oneOf 二选一谓词约束的运行面强制）。 */
+    private volatile Schema t5SchemaField;
+
     /**
      * 校验 toolInput 是否通过 T1 冻结 Schema；返回错误消息列表（空=通过）。
      * JSON 本身不可解析同样计为校验失败（INVALID_ARGS 前置，禁进执行体）。
@@ -145,6 +151,50 @@ public class ToolInputValidator {
         if (local == null) {
             local = registry.getSchema(ToolDefinitionFactory.rawT3Schema(), InputFormat.JSON);
             t3SchemaField = local;
+        }
+        return local;
+    }
+
+    /**
+     * T4 校验入口（D49 P2）：query_spare_part 冻结 Schema（partKeyword required+长度界、
+     * faultCode pattern、additionalProperties=false 全量生效），违规=4001 前置不进执行体。
+     */
+    public List<String> validateSparePartInput(String inputJson) {
+        try {
+            JsonNode node = mapper.readTree(inputJson);
+            return t4Schema().validate(node).stream().map(Error::toString).toList();
+        } catch (Exception parseFailure) {
+            return List.of("toolInput 不是合法 JSON: " + parseFailure.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * T5 校验入口（D49 P3）：query_spare_stock Schema——<b>oneOf 二选一</b>（partCode /
+     * deviceModel 恰选其一）在本层即拒绝同缺同填（NEG 用例锚点），违规=4001 前置。
+     */
+    public List<String> validateSpareStockInput(String inputJson) {
+        try {
+            JsonNode node = mapper.readTree(inputJson);
+            return t5Schema().validate(node).stream().map(Error::toString).toList();
+        } catch (Exception parseFailure) {
+            return List.of("toolInput 不是合法 JSON: " + parseFailure.getClass().getSimpleName());
+        }
+    }
+
+    private Schema t4Schema() {
+        Schema local = t4SchemaField;
+        if (local == null) {
+            local = registry.getSchema(ToolDefinitionFactory.rawT4Schema(), InputFormat.JSON);
+            t4SchemaField = local;
+        }
+        return local;
+    }
+
+    private Schema t5Schema() {
+        Schema local = t5SchemaField;
+        if (local == null) {
+            local = registry.getSchema(ToolDefinitionFactory.rawT5Schema(), InputFormat.JSON);
+            t5SchemaField = local;
         }
         return local;
     }

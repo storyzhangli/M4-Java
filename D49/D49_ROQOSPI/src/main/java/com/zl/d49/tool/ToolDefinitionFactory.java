@@ -128,6 +128,30 @@ public final class ToolDefinitionFactory {
         return readRaw(T4_SCHEMA_RESOURCE);
     }
 
+    /**
+     * T5 Schema 的 classpath 资源路径（D49 P1 新件，SHA-256=D78D384D…CB6E8D（1310B）
+     * 登记于 d49-protocol.json；oneOf 二选一结构件）。
+     */
+    public static final String T5_SCHEMA_RESOURCE = "tools/query_spare_stock.schema.json";
+
+    /** T5 description 逐字取 D45 tool-catalog query_spare_stock 第五条目（H4 原样消费）。 */
+    public static final String T5_DESCRIPTION =
+            "查询备件库存记录（可用状态/数量/单位/库存时刻/新鲜度），库存台账语义；非手册摘录本体。";
+
+    /** 组装 T5 ToolDefinition：三要素全部原样（与 T1–T4 同法禁字段级重拼）。 */
+    public static ToolDefinition forSpareStockSearch() {
+        return DefaultToolDefinition.builder()
+                .name(ToolNames.QUERY_SPARE_STOCK)
+                .description(T5_DESCRIPTION)
+                .inputSchema(rawT5Schema())
+                .build();
+    }
+
+    /** 读取 T5 classpath Schema 原文（UTF-8，逐字节）。 */
+    public static String rawT5Schema() {
+        return readRaw(T5_SCHEMA_RESOURCE);
+    }
+
     private static String readRaw(String resource) {
         try (InputStream in = new ClassPathResource(resource).getInputStream()) {
             return StreamUtils.copyToString(in, StandardCharsets.UTF_8);

@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 import java.util.Set;
 
 /**
- * 服务端凭据表行（d49_auth_principal，MySQL 权威存储）。
+ * 服务端凭据表行（one_auth_principal，MySQL 权威存储；D49 H12 命名令表名）。
  *
  * <p>只存 token 的 SHA-256 十六进制哈希（主键），明文任何层不落库不落日志（H9）。</p>
  *
