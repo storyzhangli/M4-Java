@@ -1,0 +1,1 @@
+{"samples":["d49-audit-success","d49-audit-empty","d49-audit-invalid","d49-audit-denied","d49-audit-disabled"],"sixNoWriteScan":"0 hits","keysPerSample":22,"capturedBy":"ListAppender(TOOL_CALL) @ surefire JVM"}
