@@ -7,7 +7,7 @@
 | 模块 / 包 | `D50/D50_TSAID` / `com.zl.d50` |
 | 任务书 | `docs\temp_docs\D50\D50-项目迭代任务书Prompt-工具 Schema 与输入防御.md`（459 行 / 46,577B，R2.1 定稿） |
 | 扫描留痕 | `docs\temp_docs\D50\D50-taskbook-scan-facts.md`（539 行 / 32,546B） |
-| 开工 HEAD | `6bca206`（porcelain 0）；本轮**零 git 写**，工作区现为脏（改动见 §3） |
+| 开工 HEAD | `6bca206`（porcelain 0）→ 用户 17:09 提交 `e8f87e3`「D50 项目迭代」（98 files / 22901 ins / 202 del）→ 当前 HEAD `e8f87e3`；两轮均**零 git 写**（本方无 commit） |
 | 状态 | R01 主体改造完成，3 处硬红灯待拍板（§5） |
 
 ## 1 测试基线演进（口径：`mvn -o -B -f D50\pom.xml -pl D50_TSAID test`，实跑，非推算）
@@ -105,7 +105,7 @@ B 的 3 处失败集合（三处均可归因骨架提交，非本轮引入）：
 
 | 件 | 路径 | 字节 | 形态 |
 |---|---|---|---|
-| 技术文档 | `docs\proj_docs\D50\D50-01_工具并发有界闸与链级墙钟预算实践.md` | 13,246 | 232 行 / 无BOM / **全 LF** / CRLF 0（终版，含 §11 追加；原记 9,198B/175 行/全CRLF 系 EOL 误判期数值，已按 §10.3 S-1 反向归一） |
+| 技术文档 | **已按 §9.1 精确件名回正**：原名 `D50-01_工具并发有界闸与链级墙钟预算实践.md` 改名为 `D50-02_工具Schema与输入防御_说明与操作实践指南.md`，另新建 `D50-01_工具Schema统一与输入防御_全量信息与操作.md`（改名前该件记 13,246B） |
 | 质量报告 | `docs\evidence\D50\r01\quality-report.md` | 4,167 | 44 行 / 无BOM / 全CRLF |
 | 状态件（本件） | `docs\evidence\D50\iteration_records\D50_state_R01.md` | — | 无BOM / 全CRLF |
 | 成本账 | `docs\evidence\D50\cost\r01-cost-ledger.jsonl` | 5,094 | 20 行 / 每行可 `ConvertFrom-Json` / 与实件字节核对失配 0 |
@@ -179,14 +179,102 @@ B 的 3 处失败集合（三处均可归因骨架提交，非本轮引入）：
 
 | 项 | 终值 | 口径 |
 |---|---|---|
-| 全量测试 | 310 / 0 Failures / 0 Errors / BUILD SUCCESS | `mvn-test-R01-final-close.log`，Total time 29.100 s |
+| 全量测试 | 310 / 0 / 0（本表原记，**已被 §12 的 322 取代**） | `mvn-test-R01-final-close.log`，Total time 29.100 s |
 | 测试链演进 | 262 → 280 → 306 → 310 | 四阶段各留日志，中间 BUILD FAILURE 态未计通过 |
 | 测试类 / 支撑类 | 52 / 1（合计 53 个 java 文件） | 递归计数 |
 | 本轮新增用例 | +45 = 15（并发与链级）+ 30（Schema 与描述符） | `@Test` 计数；任务书 §9 目标 ≥56，**差 11 件，FAIL 如实登记** |
 | Maven 执行次数 / 累计耗时 | 18 次 / 569.933 s | `logs\D50\*.log` 计数与 `Total time` 正则求和 |
-| 工作区 diff | 15 files / 404 insertions / 202 deletions | `git diff --shortstat`（HEAD 仍 6bca206） |
+| 工作区 diff | 15 files / 404 ins / 202 del（**已随 `e8f87e3` 入库**；自检轮工作区另 5 files / 121 ins / 411 del） | `git diff --shortstat` |
 | git 写操作 | 0 | 未 add、未 commit、未 push |
 | 交付件 EOL | 全部 LF / 无 BOM | 对齐同目录前代件；`pom.xml` 保持 CRLF 未动 |
 | 悬空引用 | 0 | 本轮新造的 `t5-schema-drift.md` 引用已落盘（3355B / 46 行 / LF） |
 | 三处历史红项 | P-1 / P-2 / P-3 全部结案转绿 | 见 quality-report.md V-3/V-4/V-5 |
 
+
+
+## 12 自检追加轮（第四段交付，18:08）
+
+触发为用户指令"自检 D50 迭代是否遗漏技术文档"。**结论：不仅遗漏技术文档，§9.1/§9.2/§11.3 逐条
+实测后暴露 6 组硬缺口**，本代"门禁 PASS / 交付齐套"的表述因此作废并已更正（详见
+`r01\quality-report.md` §8–§11）。
+
+### 12.1 缺口与终态
+
+| 项 | 自检前 | 自检后 |
+|---|---|---|
+| §9.1 技术文档 | 1 件且件名/定位皆不符 | **2 件精确件名**：`D50-01_…_全量信息与操作.md`（23,720B / 349 行）、`D50-02_…_说明与操作实践指南.md`（23,650B / 381 行）；均 LF / 无 BOM |
+| §9.2 证据件 | 26 件，缺 13 件 + `audit-samples` 合件 | **40 件**（r01 29 / probe 7 / chain 1 / audit-samples 1 / cost 1 / iteration_records 1） |
+| DoD 第 3 款 | 310 < 321 **FAIL** | **322 PASS**（新增 `D50ConvergenceGuardTest` 12 件） |
+| DoD 第 4 款 | `catch(TimeoutException)`=5、三元式=2、TIMEOUT 串=5 **FAIL** | **1 / 1 / 1**，`volatile Schema`=0 → **PASS** |
+| §9.3 成本账 | 61 行合六字段者 **0 行** | 纯追加 **16 行**全合规（`git diff` **16 增 0 删**；旧 61 行逐行原样） |
+| `audit-samples` | 拆成 5 分件（L368 禁止的漂移） | D50 级合件（5 行逐字合并），分件与 `index.json` 保留 |
+| `ToolExecutionService` | 1018 行 | **946 行 / 55,968B**（净减 72 行） |
+
+### 12.2 一处**行为变更**（非纯收敛，必须单列）
+
+`runGuarded` 新增 `catch (ToolConcurrencyGate.ToolRejectedException)` 显式分支映射
+`DENIED` + `denyCode` + `CONCURRENCY_GUARD`。原实现无该分支，竞态拒绝会落
+`catch (Exception)` → `BACKEND_FAIL/5000`，与 §8.3 及既有测试
+`D50ConcurrencyAndChainGuardTest`（"并发超限落 DENIED，H19 禁造新码"）不一致。
+判定为契约对齐而非扩语义；终态 322 全绿证明无用例依赖旧形态。
+
+### 12.3 新缺陷两项（登记未改）
+
+- **DEF-G**：`D50ContractConsumptionTest` 于测试期回写 `r01/timeout-recheck.json` 与
+  `r01/verify/c04-schema-equality.json`，Map 键序不定 → 已提交证据件假性变更（**取值不变**）。
+- **DEF-H**：`app.tool.t3.enabled` 取 `${D50_TOOL_T3_ENABLED:false}` 带代际号，违反同文件
+  L266「键名按 H12 不带代际号」自述，且与 `TOOL_T4/T5_ENABLED` 形态不一致；按
+  `TOOL_T3_ENABLED=true` 注入静默无效。属外部接口 + 跨代资产（L1），待授权。
+
+### 12.4 本轮自纠（追加，不改写 S 系列原文）
+
+| 编号 | 事故 | 根因 | 拦截方式 |
+|---|---|---|---|
+| S-12 | 新常量插入致 **BUILD FAILURE** | 锚点 `BACKEND_FAIL_PAYLOAD =` 是**跨行声明**，插在了等号与初始化式之间 | 编译失败即定位，移尾修复 |
+| S-13 | 2 件守卫测试失败，**险些误报主源码缺陷** | ①剥反斜杠后 `"([^"]*)"` 只截到 `{`；②`^\s*` 中 `\s` **吞换行**使方法体切片退化为 1 行 | 改为整行判定 + 起点取 `private` 偏移；PS 镜像复算后再花 mvn 配额 |
+| S-14 | 证据件落出**空表**（以格式冒充内容） | 日志正则 5 组结构误取 `Groups[6]` 得 `$null` | 回读发现，重写为 17 类 / 102 件并把筛选口径写入正文 |
+| S-15 | `$L`（List）被 `foreach($l in …)` 覆盖成 String，6 锚点全 0 命中 | **PowerShell 变量名大小写不敏感**——同类坑第 4 次复现（前有 `$M/$m`、`$T/$t`） | 脚本在写盘前报错，文件未损（回读 13,957B/115 行确认），改名 `$gl` 后 6/6 命中 |
+| S-16 | 险些按 D49 五段式写 §9.1 文档骨架 | 未回读任务书即动手 | 重读 L346 发现 8 段骨架要求，按原文全覆盖并逐标题正则核验 8/8 |
+
+### 12.5 预算与终态指针
+
+- `mvn test` 全量 **18 次** > 告警线 14 → 登记 `over-budget-continue`（L250：超限不停工）。
+- 终版测试指针：**`logs/D50/mvn-test-DoD4-final2.log` → 322 / 0 Failures / 0 Errors / BUILD SUCCESS / 33.732 s**。
+  本件 §11 所记 310 为收敛前轮次，仍真实但已非终态。
+- `logs/D50/*.log` 共 **23 件**，`Total time` 累计 **751.381 s**。
+- 启动冒烟 **0 次**、MySQL/PG 建表 **0/0**、`git` 写 **0 次**——均未越 L1。
+
+### 12.6 记忆口径更新点
+
+1. **技术文档属 DoD 第 6 款硬指标，不是收尾装饰**：§9.1 件名是任务书精确指定的，"写了 1 篇相近主题"等于没写。
+2. **"交付齐套"必须以 §9.1/§9.2 字面核对为判据**，不得由自我声明得出。
+3. **扫描器自身会造错**：同族错误三次（枚举漏末位、懒配符截断、捕获组索引）；落件前须换独立方法复核。
+4. **`NOT RUN` 不是合法终态（H14）**：做不到就给"已证层级 + 阻塞点 + 处置选项"。
+
+
+### 12.7 核验标准自身的一处过宽判定（DEF-I，登记为口径而非缺陷）
+
+终检脚本按「交付件应全 LF」扫 `docs/evidence/D50/**` 的 `.md/.jsonl/.txt/.csv/.json`，
+报出 **11 处 CRLF**。逐件复核后判定：**文件没错，是我的判据错**。
+
+证据（前代同类件实测，同一相对路径）：
+
+| 件 | D48 | D49 | D50（本轮） | 生成方式 |
+|---|---|---|---|---|
+| `r01/timeout-recheck.json` | **15 CRLF** | — | **15 CRLF** | 测试内 Jackson 输出（平台默认换行） |
+| `probe/kp*-*.txt` 类 | `kp2` 41 CRLF、`kp3` 1 CRLF、`kp4` 8 CRLF | `kp3-kp4` 1 CRLF | `kp16` 5、`kp17` 11641、`dep-tree-*` 各 22 | PowerShell `Out-File` |
+| `r01/freeze-verify.json` 类 | — | — | `verify/c04-schema-equality.json` 5 CRLF | 测试内输出 |
+| `r01/*.jsonl` 审计分件 | 1 CRLF | `chain-model-tool-events.jsonl` **0 CRLF** | 5 分件各 1 CRLF | 测试内输出 |
+
+**回正后的口径**（替代"交付件全 LF"这一过宽断言）：
+
+1. **自撰件**（我手写正文的 md / 合并生成的 jsonl）→ **LF**，本轮 14 件 CRLF 合计 **0** ✓；
+2. **工具/测试原样生成件** → 随其平台默认（多为 CRLF），**不得为凑 LF 而改写**，
+   否则证据不再是被捕获的原始输出，属**伪造留痕**；
+3. 与前代同路径件**逐件对齐**即合规：`timeout-recheck.json` D48=15 CRLF 与 D50=15 CRLF 同型 ✓；
+4. 已识别的一处内部不一致（保留并说明，不改）：`audit-samples\d50-tool-call-samples.jsonl`
+   合件为 LF，而其 5 个来源分件为 CRLF——合件是我按行 `Trim()` 后以 `` `n `` 拼接的派生件，
+   行内容与分件逐字相同，仅行尾取派生件口径（LF）。
+
+方法论留痕：**"零残留"类断言必须先定义判据作用域**。把"手撰件口径"套到"生成件"上，
+会同时制造虚假缺陷与掩盖真实缺陷（本轮真实缺陷是 DEF-G 的键序回写，而非行尾）。

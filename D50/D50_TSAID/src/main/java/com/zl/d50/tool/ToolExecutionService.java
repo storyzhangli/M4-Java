@@ -116,6 +116,10 @@ public class ToolExecutionService {
     private static final String BACKEND_FAIL_PAYLOAD =
             "{\"error\":\"BACKEND_FAIL\",\"code\":\"" + BACKEND_FAIL_CODE
                     + "\",\"message\":\"" + BACKEND_FAIL_MESSAGE + "\"}";
+    /** DoD-4：超时回包 5002 族唯一书写位（原码内该串逐字散写 5 份）。 */
+    private static final String TIMEOUT_CODE = "5002";
+    private static final String TIMEOUT_PAYLOAD = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
+
     /** 链级墙钟上限（ms）；≤0=链级闸不启用（保持上一代行为恒等，非「预算 0 全拒」）。 */
     private volatile long chainMaxWallMs = DEFAULT_CHAIN_MAX_WALL_MS;
 
@@ -306,7 +310,7 @@ public class ToolExecutionService {
             return r;
         }
         // 单工具 deadline 解析：保持原语义（ctx 显式值优先，缺省回落 catalog 冻结值），禁改逐工具 deadlineMs（H18）。
-        long resolvedDeadline = deadline != null ? deadline : meta.deadlineMs();
+        long resolvedDeadline = deadlineOf(deadline, meta);
         Long chainRemaining = chainRemainingMs(ctx, start);
         if (chainRemaining != null) {
             if (chainRemaining <= 0L) {
@@ -392,45 +396,15 @@ public class ToolExecutionService {
         Callable<DeviceStatusTool.ExecutionOutcome> call =
                 () -> deviceStatusTool.query(args, toolContext);
 
-        int attempts = 1;
-        ToolOutcome outcome;
-        String code;
-        String payload;
-        Integer resultCount;
-        Integer resultBytes;
-        try {
-            long execStart = System.nanoTime();
-            DeviceStatusTool.ExecutionOutcome exec = runWithDeadline(call, effectiveDeadline);
-            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
-                // R03-FIX5：catalog「单工具 deadline=5000」为<b>总预算</b>语义——第二枪只享剩余，
-                // 预算耗尽即不重试（保持首枪 BACKEND_FAIL、attempts=1），禁每枪满额变相翻倍成本。
-                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
-                if (remainingMs > 0) {
-                    attempts = 2;
-                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试一次（retryCount=1 观测）
-                }
-            }
-            outcome = exec.outcome();
-            code = exec.errorCode();
-            payload = exec.payloadJson();
-            resultCount = exec.resultCount();
-            resultBytes = exec.resultBytes();
-        } catch (TimeoutException timeout) {
-            // TIMEOUT=5002 族；retryOnReadTimeout=false 冻结语义=不重试；禁静默半截结果（A3）
-            outcome = ToolOutcome.TIMEOUT;
-            code = "5002";
-            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
-            resultCount = null;
-            resultBytes = null;
-        } catch (Exception unexpected) {
-            // 不吞异常（D8）：未预期异常分类 BACKEND_FAIL 5000 族并 WARN 留根因类名
-            log.warn("工具执行未预期异常 tool={} :: {}", toolName, unexpected.getClass().getName());
-            outcome = ToolOutcome.BACKEND_FAIL;
-            code = BACKEND_FAIL_CODE;
-            payload = BACKEND_FAIL_PAYLOAD;
-            resultCount = null;
-            resultBytes = null;
-        }
+        GuardedRun<DeviceStatusTool.ExecutionOutcome> guarded =
+                runGuarded(call, effectiveDeadline, toolName, DeviceStatusTool.ExecutionOutcome::outcome);
+        DeviceStatusTool.ExecutionOutcome exec = guarded.exec();
+        int attempts = guarded.attempts();
+        ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
+        String code = exec != null ? exec.errorCode() : guarded.code();
+        String payload = exec != null ? exec.payloadJson() : guarded.payload();
+        Integer resultCount = exec != null ? exec.resultCount() : null;
+        Integer resultBytes = exec != null ? exec.resultBytes() : null;
 
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
@@ -494,41 +468,15 @@ public class ToolExecutionService {
         Callable<FaultManualSearchTool.SearchOutcome> call =
                 () -> faultManualSearchTool.search(args, toolContext);
 
-        int attempts = 1;
-        ToolOutcome outcome;
-        String code;
-        String payload;
-        Integer resultBytes;
-        String dataSource;
-        try {
-            long execStart = System.nanoTime();
-            FaultManualSearchTool.SearchOutcome exec = runWithDeadline(call, effectiveDeadline);
-            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
-                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
-                if (remainingMs > 0) {
-                    attempts = 2;
-                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（FIX-5 剩余预算继承）
-                }
-            }
-            outcome = exec.outcome();
-            code = exec.errorCode();
-            payload = exec.payloadJson();
-            resultBytes = exec.resultBytes();
-            dataSource = exec.dataSource();
-        } catch (TimeoutException timeout) {
-            outcome = ToolOutcome.TIMEOUT;
-            code = "5002";
-            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
-            resultBytes = null;
-            dataSource = null;
-        } catch (Exception unexpected) {
-            log.warn("工具执行未预期异常 tool=search_fault_manual :: {}", unexpected.getClass().getName());
-            outcome = ToolOutcome.BACKEND_FAIL;
-            code = BACKEND_FAIL_CODE;
-            payload = BACKEND_FAIL_PAYLOAD;
-            resultBytes = null;
-            dataSource = null;
-        }
+        GuardedRun<FaultManualSearchTool.SearchOutcome> guarded =
+                runGuarded(call, effectiveDeadline, ToolNames.SEARCH_FAULT_MANUAL, FaultManualSearchTool.SearchOutcome::outcome);
+        FaultManualSearchTool.SearchOutcome exec = guarded.exec();
+        int attempts = guarded.attempts();
+        ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
+        String code = exec != null ? exec.errorCode() : guarded.code();
+        String payload = exec != null ? exec.payloadJson() : guarded.payload();
+        String dataSource = exec != null ? exec.dataSource() : null;
+        Integer resultBytes = exec != null ? exec.resultBytes() : null;
 
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
@@ -610,38 +558,14 @@ public class ToolExecutionService {
         Callable<MaintenanceTicketTool.ExecutionOutcome> call =
                 () -> maintenanceTicketTool.query(args, toolContext);
 
-        int attempts = 1;
-        ToolOutcome outcome;
-        String code;
-        String payload;
-        Integer resultBytes;
-        try {
-            long execStart = System.nanoTime();
-            MaintenanceTicketTool.ExecutionOutcome exec = runWithDeadline(call, effectiveDeadline);
-            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
-                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
-                if (remainingMs > 0) {
-                    attempts = 2;
-                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（FIX-5 剩余预算继承）
-                }
-            }
-            outcome = exec.outcome();
-            code = exec.errorCode();
-            payload = exec.payloadJson();
-            resultBytes = exec.resultBytes();
-        } catch (TimeoutException timeout) {
-            outcome = ToolOutcome.TIMEOUT;
-            code = "5002";
-            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
-            resultBytes = null;
-        } catch (Exception unexpected) {
-            log.warn("工具执行未预期异常 tool=query_maintenance_ticket :: {}",
-                    unexpected.getClass().getName());
-            outcome = ToolOutcome.BACKEND_FAIL;
-            code = BACKEND_FAIL_CODE;
-            payload = BACKEND_FAIL_PAYLOAD;
-            resultBytes = null;
-        }
+        GuardedRun<MaintenanceTicketTool.ExecutionOutcome> guarded =
+                runGuarded(call, effectiveDeadline, ToolNames.QUERY_MAINTENANCE_TICKET, MaintenanceTicketTool.ExecutionOutcome::outcome);
+        MaintenanceTicketTool.ExecutionOutcome exec = guarded.exec();
+        int attempts = guarded.attempts();
+        ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
+        String code = exec != null ? exec.errorCode() : guarded.code();
+        String payload = exec != null ? exec.payloadJson() : guarded.payload();
+        Integer resultBytes = exec != null ? exec.resultBytes() : null;
 
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
@@ -717,42 +641,15 @@ public class ToolExecutionService {
         Callable<SparePartTool.SearchOutcome> call =
                 () -> sparePartTool.search(args, toolContext);
 
-        int attempts = 1;
-        ToolOutcome outcome;
-        String code;
-        String payload;
-        Integer resultBytes;
-        String dataSource;
-        try {
-            long execStart = System.nanoTime();
-            SparePartTool.SearchOutcome exec = runWithDeadline(call, effectiveDeadline);
-            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
-                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
-                if (remainingMs > 0) {
-                    attempts = 2;
-                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（FIX-5 预算继承）
-                }
-            }
-            outcome = exec.outcome();
-            code = exec.errorCode();
-            payload = exec.payloadJson();
-            resultBytes = exec.resultBytes();
-            dataSource = exec.dataSource();
-        } catch (TimeoutException timeout) {
-            outcome = ToolOutcome.TIMEOUT;
-            code = "5002";
-            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
-            resultBytes = null;
-            dataSource = null;
-        } catch (Exception unexpected) {
-            log.warn("工具执行未预期异常 tool=query_spare_part :: {}",
-                    unexpected.getClass().getName());
-            outcome = ToolOutcome.BACKEND_FAIL;
-            code = BACKEND_FAIL_CODE;
-            payload = BACKEND_FAIL_PAYLOAD;
-            resultBytes = null;
-            dataSource = null;
-        }
+        GuardedRun<SparePartTool.SearchOutcome> guarded =
+                runGuarded(call, effectiveDeadline, ToolNames.QUERY_SPARE_PART, SparePartTool.SearchOutcome::outcome);
+        SparePartTool.SearchOutcome exec = guarded.exec();
+        int attempts = guarded.attempts();
+        ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
+        String code = exec != null ? exec.errorCode() : guarded.code();
+        String payload = exec != null ? exec.payloadJson() : guarded.payload();
+        String dataSource = exec != null ? exec.dataSource() : null;
+        Integer resultBytes = exec != null ? exec.resultBytes() : null;
 
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
@@ -825,38 +722,14 @@ public class ToolExecutionService {
         Callable<SpareStockTool.StockOutcome> call =
                 () -> spareStockTool.search(args, toolContext);
 
-        int attempts = 1;
-        ToolOutcome outcome;
-        String code;
-        String payload;
-        Integer resultBytes;
-        try {
-            long execStart = System.nanoTime();
-            SpareStockTool.StockOutcome exec = runWithDeadline(call, effectiveDeadline);
-            if (exec.outcome() == ToolOutcome.BACKEND_FAIL) {
-                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
-                if (remainingMs > 0) {
-                    attempts = 2;
-                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试（S-05 零业务写成立）
-                }
-            }
-            outcome = exec.outcome();
-            code = exec.errorCode();
-            payload = exec.payloadJson();
-            resultBytes = exec.resultBytes();
-        } catch (TimeoutException timeout) {
-            outcome = ToolOutcome.TIMEOUT;
-            code = "5002";
-            payload = "{\"error\":\"TIMEOUT\",\"code\":\"5002\",\"message\":\"工具执行超时\"}";
-            resultBytes = null;
-        } catch (Exception unexpected) {
-            log.warn("工具执行未预期异常 tool=query_spare_stock :: {}",
-                    unexpected.getClass().getName());
-            outcome = ToolOutcome.BACKEND_FAIL;
-            code = BACKEND_FAIL_CODE;
-            payload = BACKEND_FAIL_PAYLOAD;
-            resultBytes = null;
-        }
+        GuardedRun<SpareStockTool.StockOutcome> guarded =
+                runGuarded(call, effectiveDeadline, ToolNames.QUERY_SPARE_STOCK, SpareStockTool.StockOutcome::outcome);
+        SpareStockTool.StockOutcome exec = guarded.exec();
+        int attempts = guarded.attempts();
+        ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
+        String code = exec != null ? exec.errorCode() : guarded.code();
+        String payload = exec != null ? exec.payloadJson() : guarded.payload();
+        Integer resultBytes = exec != null ? exec.resultBytes() : null;
 
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
@@ -864,6 +737,61 @@ public class ToolExecutionService {
                 ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
                 effectiveDeadline, resultBytes, start);
         return result;
+    }
+
+    /**
+     * DoD-4 五路样板归一：deadline 执行 + BACKEND_FAIL 剩余预算重试 + 超时/未预期异常映射，
+     * <b>全类唯一</b>的 {@code catch (TimeoutException)} 位点。五条支路只调本方法，禁再自写 try/catch。
+     *
+     * <p>语义等价前提（H21 对照锚，逐条对应对前实现）：①{@code retryOnReadTimeout=false} 冻结——
+     * TIMEOUT 分支<b>不重试</b>且 attempts 沿用<b>当前值</b>（重试枪上超时仍记 2，非回退为 1）；
+     * ②未预期异常不吞（D8），分类 BACKEND_FAIL/5000 族并 WARN 留根因类名；
+     * ③并发拒绝（许可竞态下 {@link ToolConcurrencyGate.ToolRejectedException}）映射 DENIED + denyCode，
+     * 与 {@code execute} 前置裁决面同码同 payload，落 H19 终态映射表而非 5000 族；
+     * ④{@code exec()==null} 即终态由本方法给出，支路据此回填空字段。</p>
+     */
+    private <X> GuardedRun<X> runGuarded(Callable<X> call, long effectiveDeadline, String toolName,
+                                         java.util.function.Function<X, ToolOutcome> outcomeOf) {
+        int attempts = 1;
+        long execStart = System.nanoTime();
+        try {
+            X exec = runWithDeadline(call, effectiveDeadline);
+            if (outcomeOf.apply(exec) == ToolOutcome.BACKEND_FAIL) {
+                // R03-FIX5：catalog 单工具 deadline 为<b>总预算</b>语义——第二枪只享剩余，
+                // 预算耗尽即不重试（保持首枪 BACKEND_FAIL、attempts=1），禁每枪满额变相翻倍成本。
+                long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
+                if (remainingMs > 0) {
+                    attempts = 2;
+                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试一次（retryCount=1 观测）
+                }
+            }
+            return GuardedRun.ok(exec, attempts);
+        } catch (ToolConcurrencyGate.ToolRejectedException rejected) {
+            // H17 竞态兜底：前置 hasCapacity() 通过后仍可能被别的路径占满，拒绝终态同裁决面。
+            log.warn("CONCURRENCY_GUARD tool={} 提交时许可不足，拒绝执行（H17 竞态兜底）", toolName);
+            return GuardedRun.terminal(ToolOutcome.DENIED, String.valueOf(accessProperties.getDenyCode()),
+                    "{\"error\":\"CONCURRENCY_GUARD\",\"outcome\":\"DENIED\"}", attempts);
+        } catch (TimeoutException timeout) {
+            // TIMEOUT=5002 族；retryOnReadTimeout=false 冻结语义=不重试；禁静默半截结果（A3）
+            return GuardedRun.terminal(ToolOutcome.TIMEOUT, TIMEOUT_CODE, TIMEOUT_PAYLOAD, attempts);
+        } catch (Exception unexpected) {
+            // 不吞异常（D8）：未预期异常分类 BACKEND_FAIL 5000 族并 WARN 留根因类名
+            log.warn("工具执行未预期异常 tool={} :: {}", toolName, unexpected.getClass().getName());
+            return GuardedRun.terminal(ToolOutcome.BACKEND_FAIL, BACKEND_FAIL_CODE, BACKEND_FAIL_PAYLOAD, attempts);
+        }
+    }
+
+    /**
+     * DoD-4 归一载体：{@code exec} 非空=正常返回终态由执行体给出；为空=终态三要素由 {@link #runGuarded} 给出。
+     */
+    private record GuardedRun<X>(X exec, ToolOutcome outcome, String code, String payload, int attempts) {
+        static <X> GuardedRun<X> ok(X exec, int attempts) {
+            return new GuardedRun<>(exec, null, null, null, attempts);
+        }
+
+        static <X> GuardedRun<X> terminal(ToolOutcome outcome, String code, String payload, int attempts) {
+            return new GuardedRun<>(null, outcome, code, payload, attempts);
+        }
     }
 
     /**

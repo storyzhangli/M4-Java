@@ -1,7 +1,4 @@
 {
-  "assertC" : {
-    "maxToolCallsPerTurn" : 4
-  },
   "assertB" : {
     "rhs" : 60000,
     "lhs" : 56000,
@@ -12,5 +9,8 @@
     "pass" : true
   },
   "assertA_recheck" : true,
-  "computedAt" : "D50ContractConsumptionTest (surefire JVM)"
+  "computedAt" : "D50ContractConsumptionTest (surefire JVM)",
+  "assertC" : {
+    "maxToolCallsPerTurn" : 4
+  }
 }
