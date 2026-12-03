@@ -23,6 +23,18 @@ public final class ToolContextKeys {
     /** 本次工具执行预算毫秒（Long，来源单一=装配面，禁自造键）。 */
     public static final String TOOL_CTX_DEADLINE_MS = "TOOL_CTX_DEADLINE_MS";
 
+    /**
+     * H18 链级总耗时预算剩余毫秒（Long，<b>D50 新增登记键</b>）。
+     *
+     * <p>语义：本回合自链起点起<b>尚可消耗</b>的工具墙钟总额，由工具循环侧（{@code RemoteAiChatService}）
+     * 每轮递减后下传；缺键=链级闸不启用（保持 D49 行为恒等，禁静默按 0 处理致全拒）。
+     * 取值上限由 D45 冻结参数推导：{@code 30000 + 3*8000 + 1*5000 = 59000 <= 60000}（余 1000），
+     * 禁改 {@code totalDeadline=60000} 与逐工具 deadlineMs（H18）。剩余≤0 时终态映射
+     * {@link ToolOutcome#TIMEOUT} + 5002 族 + WARN {@code CHAIN_BUDGET}（H19，禁造新码）。
+     * 经常量键传递，禁自造字符串键；D45 冻结四键与 EXT-2 两键均不回改。</p>
+     */
+    public static final String TOOL_CTX_CHAIN_DEADLINE_MS = "TOOL_CTX_CHAIN_DEADLINE_MS";
+
     /** 权限谓词代数（com.zl.d50.access.PermissionScope，第四消费点，R-G4 零新分支）。 */
     public static final String TOOL_CTX_PERMISSION_SCOPE = "TOOL_CTX_PERMISSION_SCOPE";
 

@@ -9,3 +9,16 @@
 *.schema.json -text
 D46/D46_RODQT/src/test/resources/d46-table-fixtures/** -text
 D47/D47_ROFKRT/src/test/resources/d47-table-fixtures/** -text
+
+# D50 R01 缺陷扫描补录（DEF-D，仅授本代）：本文件自述规则 ② 要求"表格夹具目录"入 -text 册，
+# 但首版只登记了 D46/D47 两代，D45/D48/D49/D50 四代漏列。实测：core.autocrlf=true 下
+# fresh checkout 的 smudge 会改写夹具目录内 .md/.json 行尾，令 FIXTURE-SHA256.txt 的
+# 文件级哈希断言漂移——D50 本轮已实测命中同类失效（fixture-truth.json 行）。
+#
+# 处置边界：四代目录内 FIXTURE-SHA256.txt 现状均为 CRLF 而 blob 为 LF。若对 D45/D48/D49
+# 同授 -text，会使这三份前代 manifest 各凭空多出 10 行 diff，且未来 add 会把 CRLF 写入
+# 前代 blob（动前代冻结件，越 L1 边界），故本代不代为处置，仅列为建议项交用户裁决
+# （见 D50_state_R01 §5）。本代则同时授 -text 并把 D50 manifest 归一为 LF，使工作区字节
+# 等于 blob 字节，git 视角只剩 1 行实质改动（重登记的哈希行）。
+# 本补录仅追加，未改写既有三行裁决原文。
+D50/D50_TSAID/src/test/resources/d50-table-fixtures/** -text

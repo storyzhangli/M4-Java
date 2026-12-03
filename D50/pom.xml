@@ -41,6 +41,14 @@
             - 禁止升级到 Spring AI 2.x，禁止使用动态版本（LATEST/RELEASE/区间版本）。
         -->
         <spring-ai.version>1.1.8</spring-ai.version>
+        <!--
+            D50 H20/D22：Schema 校验器版本红线（需求驱动，非升级）。
+            - 本代校验面依赖 com.networknt:json-schema-validator，此前仅经 spring-ai-starter-model-deepseek
+              传递进入（KP12 dependency:tree 实测 compile 作用域），版本随上游漂移即断 H15/H7 校验语义；
+            - 此处只显式声明版本，不新增子模块直接依赖，实际解析版本不变（2.0.0），无升级；
+            - 禁改大版本、禁动态版本；子模块引用一律不带 <version>。
+        -->
+        <json-schema-validator.version>2.0.0</json-schema-validator.version>
     </properties>
     <!--
     依赖版本统一管理：继承父 POM 后，通过 import 引入两个 BOM，
@@ -73,6 +81,12 @@
                 <version>${spring-cloud-alibaba.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- D50 H20/D22：Schema 校验器版本收口（来源见 properties 段注释；子模块禁写 version）。 -->
+            <dependency>
+                <groupId>com.networknt</groupId>
+                <artifactId>json-schema-validator</artifactId>
+                <version>${json-schema-validator.version}</version>
             </dependency>
             <!--mybatis plus extension-->
             <dependency>

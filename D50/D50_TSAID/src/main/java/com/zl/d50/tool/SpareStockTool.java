@@ -1,5 +1,6 @@
 package com.zl.d50.tool;
 
+import com.zl.d50.tool.meta.ToolDescriptor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zl.d50.access.AccessProperties;
 import com.zl.d50.access.AuthContext;
@@ -72,7 +73,7 @@ public class SpareStockTool {
 
     public SpareStockTool(OneSpareStockService stockService,
                           AccessProperties accessProperties,
-                          @Value("${app.tool.t5.enabled:false}") boolean toolEnabled) {
+                          @Value("${" + ToolDescriptor.T5_ENABLED_KEY + ":false}") boolean toolEnabled) {
         this.stockService = stockService;
         this.accessProperties = accessProperties;
         this.toolEnabled = toolEnabled;

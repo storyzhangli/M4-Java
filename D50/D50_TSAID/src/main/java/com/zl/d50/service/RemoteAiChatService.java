@@ -281,6 +281,10 @@ public class RemoteAiChatService implements AiChatService {
         // 同回合<b>合计</b>子上限 ≤3——第 6 参对 R2 族工具传 r2Calls（族计数），R1 工具传同名计数。
         // 算术前提见任务书 §7 assertB″（30000+3×8000+1×5000=59000≤60000，两闸与工具总数解耦）。
         int r2Calls = 0;
+        // H18 链级墙钟：起点=本回合工具循环入口，每调用前下传「剩余可耗墙钟」（严格递减）。
+        // 上限唯一来源=执行侧 chainWallBudgetMs()，禁在本类另立数字；≤0=不下传=链级闸不启用（行为恒等）。
+        final long chainWall = executionService.chainWallBudgetMs();
+        final long chainStart = System.nanoTime();
         // R03-FIX1b：traceId 仅采信受控 String 值；缺键传 null，禁 String.valueOf 落审计 "null" 字面量
         Object traceIdValue = request.contextValues().get(ToolContextKeys.TOOL_CTX_TRACE_ID);
         String traceId = traceIdValue instanceof String t ? t : null;
@@ -311,7 +315,8 @@ public class RemoteAiChatService implements AiChatService {
                 boolean r2Family = "R2".equals(
                         com.zl.d50.tool.meta.ToolRiskMetadata.of(call.name()).riskLevel());
                 ToolExecutionService.ToolInvocationResult result = executionService.execute(
-                        call.name(), call.arguments(), request.contextValues(),
+                        call.name(), call.arguments(),
+                        chainContext(request.contextValues(), chainStart, chainWall),
                         traceId, executedCalls,
                         r2Family ? r2Calls : perToolCalls.getOrDefault(call.name(), 0));
                 executedCalls++;
@@ -426,6 +431,25 @@ public class RemoteAiChatService implements AiChatService {
         }
         messages.add(new UserMessage(invocation.userMessage()));
         return messages;
+    }
+
+    /**
+     * H18 链级墙钟下传：在受控上下文副本上写入「本回合尚可消耗的工具墙钟毫秒」（严格递减）。
+     *
+     * <p>纪律：① 键取 {@link ToolContextKeys#TOOL_CTX_CHAIN_DEADLINE_MS} 常量，<b>禁</b>自造字符串键；
+     * ② {@code chainWall<=0} 时原样返回入参上下文（不写键=链级闸不启用，保持上一代行为恒等）；
+     * ③ 剩余量下限钳到 0，禁负值下传（负值在执行侧同样是 TIMEOUT 语义，钳零让日志可读）；
+     * ④ 入参 Map 为 {@code Map.copyOf} 不可变产物，此处必须建副本，禁原地改写。</p>
+     */
+    private static java.util.Map<String, Object> chainContext(java.util.Map<String, Object> base,
+                                                              long chainStartNanos, long chainWall) {
+        if (chainWall <= 0L || base == null) {
+            return base;
+        }
+        long consumedMs = (System.nanoTime() - chainStartNanos) / 1_000_000L;
+        java.util.Map<String, Object> merged = new java.util.LinkedHashMap<>(base);
+        merged.put(ToolContextKeys.TOOL_CTX_CHAIN_DEADLINE_MS, Math.max(chainWall - consumedMs, 0L));
+        return java.util.Map.copyOf(merged);
     }
 
     private void validateCredential() {

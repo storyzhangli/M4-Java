@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
  * 契约原样装配工厂（H9/D45 R-G2：手工 inputSchema，禁 victools 反射生成，禁手抄改写）。
  *
  * <p>D45 冻结 Schema（{@code docs\evidence\D45\r01\schemas\} 四件 T1/T2/T3/T4，T4 由
- * KP3 迁入）以 <b>逐字节副本</b>形式置于 classpath {@code tools/}（ 骨架代际扁平化目录，
+ * KP3 迁入）以 <b>逐字节副本</b>形式置于 classpath {@code tools/}（骨架代际扁平化目录，
  * 常量路径与磁盘实况一致——R03 扫描 D7 口径纠偏：旧注释误写 {@code d50/tools/}），
  * 本工厂读入原文直接喂给
  * {@link DefaultToolDefinition.Builder#inputSchema(String)}——运行时
@@ -102,7 +102,7 @@ public final class ToolDefinitionFactory {
     }
 
     /**
-     * T4 Schema 的 classpath 资源路径（ KP3 逐字节迁入自 D45，
+     * T4 Schema 的 classpath 资源路径（KP3 逐字节迁入自 D45，
      * SHA-256=AB7AE9F3…64EA2（1017B）登记于 d50-protocol.json schemaSha256；H5 恒等断言对象）。
      * 旧注释「禁顺手迁入」属 D1 放大表述，已按契约原文纠偏。
      */
@@ -129,8 +129,24 @@ public final class ToolDefinitionFactory {
     }
 
     /**
-     * T5 Schema 的 classpath 资源路径（P1 新件，SHA-256=D78D384D…CB6E8D（1310B）
-     * 登记于 d50-protocol.json；oneOf 二选一结构件）。
+     * T5 Schema 的 classpath 资源路径（P1 新件，oneOf 二选一结构件）。
+     *
+     * <p><b>SHA 锚更正（D50 R01 缺陷扫描，P-1 结案）</b>：本注释原记 {@code D78D384D…CB6E8D
+     * （1310B）}，该值是 <b>D49 件的哈希</b>，被代际迁移原样带入而对 D50 件恒不成立——
+     * 不是 D45 冻结件回灌问题（T5 本就不在 D45 四件套内，{@code d45ByteCompare=ABSENT} 属正常）。
+     * D50 件实测 {@code FF26FBF2…95481（1306B）}，与 D49 件<b>仅两行不同</b>（逐行比对留痕见
+     * {@code docs/evidence/D50/r01/t5-schema-drift.md}）：</p>
+     * <ol>
+     *   <li>{@code $id}：{@code https://zl.d49/…} → {@code https://zl.d50/…}——代际迁移<b>应然</b>；</li>
+     *   <li>{@code description} 内 {@code （D49 授权②建模）} → {@code （授权②建模）}——
+     *       迁移 token 替换的<b>副损</b>（删 4 字节 ASCII），属注释性文本，
+     *       不参与任何 validation 关键字。</li>
+     * </ol>
+     *
+     * <p>{@code $id}/{@code description} 均为 annotation 关键字，<b>校验语义零变化</b>；
+     * 故 D50 侧改锚为 D50 实测值是正确处置，回灌 D49 字节反而会把 {@code zl.d49} 的 {@code $id}
+     * 留在 D50 模块内。结构恒等由 {@code D50SchemaDescriptorGuardTest} 的 T5-vs-D49
+     * 忽略 {@code $id}/{@code description} 深度相等断言持续锁定。</p>
      */
     public static final String T5_SCHEMA_RESOURCE = "tools/query_spare_stock.schema.json";
 

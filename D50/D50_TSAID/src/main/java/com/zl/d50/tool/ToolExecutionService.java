@@ -68,7 +68,56 @@ public class ToolExecutionService {
     private final ToolAuditRecorder auditRecorder;
     private final AccessProperties accessProperties;
     private final ObjectMapper mapper = new ObjectMapper();
-    private final ExecutorService deadlineExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    /**
+     * H17：单工具执行一律经此有界闸提交（替换原 {@code Executors.newVirtualThreadPerTaskExecutor()}
+     * 无界字段）。许可数经配置注入（{@code app.tool.concurrency.max-inflight}，缺省与
+     * {@link #MAX_TOOL_CALLS_PER_TURN} 同源）；装配期由容器覆盖，测试面保持缺省实例。
+     */
+    private volatile ToolConcurrencyGate concurrencyGate = ToolConcurrencyGate.withDefaults();
+
+    /**
+     * H18 缺省链级工具墙钟（ms）＝本链<b>可达的最坏工具耗时组合</b>。
+     *
+     * <p><b>DEF-A 整改（D50 R01 缺陷扫描）</b>：原写作 {@code 3L * 8000L + 5000L}——把 catalog
+     * 的 T3/T4/T5=8000、T2=5000 <b>又抄了一遍</b>。那是第四处 deadline 副本（另三处：
+     * {@link ToolRiskMetadata} 常量、{@code d50-protocol.json} 台账、yml 注释推导），
+     * 三处任一改动本处不随之变，链级预算会静默失真且无任何测试报警。</p>
+     *
+     * <p>现改为由唯一真值源 {@link ToolRiskMetadata} 的 deadline 求和推导：一个回合内
+     * 最多 {@code MAX_TOOL_CALLS_PER_TURN=4} 次工具调用，T1 恒被首轮占用不可再计入工具轮，
+     * 故可达最坏组合 = <b>T2+T3+T4+T5</b>（4 个可开关工具）＝ 5000+8000+8000+8000 ＝ <b>29000</b>，
+     * 与整改前取值<b>恒等</b>（H21 等价，测试面零行为变化）。
+     * 副作用：本字段由编译期常量变为类初始化期求值，故不可再用于注解值（见
+     * {@code ToolGuardConfigurer} 的 DEF-B 处置）。</p>
+     */
+    public static final long DEFAULT_CHAIN_MAX_WALL_MS =
+            ToolRiskMetadata.T2_FAULT_MANUAL.deadlineMs()
+                    + ToolRiskMetadata.T3_MAINTENANCE_TICKET.deadlineMs()
+                    + ToolRiskMetadata.T4_SPARE_PART.deadlineMs()
+                    + ToolRiskMetadata.T5_SPARE_STOCK.deadlineMs();
+
+    /**
+     * BACKEND_FAIL 族错误码字面量（DEF-C 收敛）。
+     *
+     * <p>原类内 {@code code = "5000"} 赋值出现 5 次、BACKEND_FAIL 回包串出现 5 次、
+     * {@code "系统繁忙，请稍后重试"} 文案出现 5 次，且该文案与
+     * {@code com.zl.d50.common.ResultCode#SYSTEM_ERROR} 的 message <b>逐字重复</b>——
+     * 属"同一事实多处书写"，任一处改动其余静默脱节（本类从不 import ResultCode，
+     * 故连编译期耦合都没有）。现收敛为类内单一常量；与 ResultCode 的一致性改由
+     * {@code D50SchemaDescriptorGuardTest} 的 D-13 断言机器锁定（测试侧引用枚举，
+     * 主码不新增跨包依赖，改动面最小）。</p>
+     */
+    private static final String BACKEND_FAIL_CODE = "5000";
+
+    /** BACKEND_FAIL 用户面文案（与 {@code ResultCode.SYSTEM_ERROR} 同值，由 D-13 锁定）。 */
+    private static final String BACKEND_FAIL_MESSAGE = "系统繁忙，请稍后重试";
+
+    /** 回给模型的 BACKEND_FAIL 载荷（原 5 处逐字重复串的唯一书写位）。 */
+    private static final String BACKEND_FAIL_PAYLOAD =
+            "{\"error\":\"BACKEND_FAIL\",\"code\":\"" + BACKEND_FAIL_CODE
+                    + "\",\"message\":\"" + BACKEND_FAIL_MESSAGE + "\"}";
+    /** 链级墙钟上限（ms）；≤0=链级闸不启用（保持上一代行为恒等，非「预算 0 全拒」）。 */
+    private volatile long chainMaxWallMs = DEFAULT_CHAIN_MAX_WALL_MS;
 
     /**
      * D9 注册表式实装分派（替代硬编码 if 链）：键=已实装工具名，值=执行支路。
@@ -147,10 +196,31 @@ public class ToolExecutionService {
         }
     }
 
-    /** R03-FIX7：容器停机时显式关停 deadline 执行器（虚拟线程不滞留，生命周期纪律仍须闭环）。 */
+    /** R03-FIX7 / H17 第 3 款：容器停机时关闭有界闸（取消在飞任务 + shutdownNow，生命周期闭环）。 */
     @jakarta.annotation.PreDestroy
     public void shutdown() {
-        deadlineExecutor.shutdownNow();
+        concurrencyGate.close();
+    }
+
+    /** H17 配置注入面：许可数与链级墙钟由容器装配期写入，禁在执行支路内散落读取环境变量。 */
+    public void applyGuardConfig(Integer maxInFlight, Long chainMaxWallMs) {
+        if (maxInFlight != null && maxInFlight > 0
+                && maxInFlight != this.concurrencyGate.maxInFlight()) {
+            this.concurrencyGate = new ToolConcurrencyGate(maxInFlight);
+        }
+        if (chainMaxWallMs != null) {
+            this.chainMaxWallMs = chainMaxWallMs;
+        }
+    }
+
+    /** 当前生效闸（探针与测试断言用，非业务入口）。 */
+    public ToolConcurrencyGate concurrencyGate() {
+        return concurrencyGate;
+    }
+
+    /** H18 链级墙钟上限唯一读取位：循环侧据此下传剩余量，禁在调用方另立第二份数字（H16）。 */
+    public long chainWallBudgetMs() {
+        return chainMaxWallMs;
     }
 
     /** 一次工具调用的受控终态。payload 永不 null（错误/空结果也以 JSON 表达供回注模型）。 */
@@ -204,21 +274,66 @@ public class ToolExecutionService {
         ToolInvoker invoker = invokers.get(toolName);
         if (invoker == null) {
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5000",
-                    "{\"error\":\"UNKNOWN_OR_UNIMPLEMENTED_TOOL\",\"code\":\"5000\"}", 1, List.of());
+                    "{\"error\":\"UNKNOWN_OR_UNIMPLEMENTED_TOOL\",\"code\":\"" + BACKEND_FAIL_CODE + "\"}", 1, List.of());
             audit(ToolRiskMetadata.of(toolName), toolName, null, traceId, ctx, r, rawInputJson,
                     List.of(), null, null, null, start);
             return r;
         }
+        // ===== H17/H18/H19 统一超限裁决面（三类超限共用此一处，禁在五条支路各写一遍） =====
+        // 终态映射经实测校正（原记「次数=DENIED」为任务书 §8.3 缺陷，详见 D 项）：
+        //   次数超限 = BACKEND_FAIL/5002（D46 起被 T3BoundaryTest.turnTotalGuard 与
+        //              X5ExecutionFailureTest.resourceGuardBlocksFifthCall 双测试锁定，
+        //              H21 等价基线优先，禁在收敛结构中改语义）；
+        //   并发超限 = DENIED + denyCode（H17 新增闸，无既有断言，可与次数同族）；
+        //   链级超限 = TIMEOUT/5002（与逐工具超时同码，不造新码）。
+        // 触发范围核对：本面条件 priorCalls>=MAX 是支路原条件
+        // priorCalls+sameToolCalls>=MAX 的严格子集，故前置拦截不会漏判同族合计场景。
+        String guardCode = String.valueOf(accessProperties.getDenyCode());
         if (priorCalls >= MAX_TOOL_CALLS_PER_TURN) {
             log.warn("RESOURCE_GUARD tool={} priorCalls={} 达 maxToolCallsPerTurn={}，拒绝执行（非 HTTP 码语义）",
                     toolName, priorCalls, MAX_TOOL_CALLS_PER_TURN);
             ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
-                    "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\"}", 1, List.of());
+                    "{\"error\":\"RESOURCE_GUARD\",\"outcome\":\"BACKEND_FAIL\"}", 1, List.of());
             audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
             return r;
         }
-        return invoker.invoke(rawInputJson, ctx, traceId, meta, deadline, priorCalls,
+        if (!concurrencyGate.hasCapacity()) {
+            log.warn("CONCURRENCY_GUARD tool={} 在飞已达 maxInFlight={}，拒绝执行（H17，与 RESOURCE_GUARD 同族）",
+                    toolName, concurrencyGate.maxInFlight());
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.DENIED, guardCode,
+                    "{\"error\":\"CONCURRENCY_GUARD\",\"outcome\":\"DENIED\"}", 1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        // 单工具 deadline 解析：保持原语义（ctx 显式值优先，缺省回落 catalog 冻结值），禁改逐工具 deadlineMs（H18）。
+        long resolvedDeadline = deadline != null ? deadline : meta.deadlineMs();
+        Long chainRemaining = chainRemainingMs(ctx, start);
+        if (chainRemaining != null) {
+            if (chainRemaining <= 0L) {
+                log.warn("CHAIN_BUDGET tool={} 链级墙钟已耗尽（chainMaxWallMs={}）", toolName, chainMaxWallMs);
+                ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.TIMEOUT, "5002",
+                        "{\"error\":\"CHAIN_BUDGET\",\"code\":\"5002\"}", 1, List.of());
+                audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null,
+                        resolvedDeadline, null, start);
+                return r;
+            }
+            resolvedDeadline = Math.min(resolvedDeadline, chainRemaining);
+        }
+        return invoker.invoke(rawInputJson, ctx, traceId, meta, resolvedDeadline, priorCalls,
                 sameToolCalls, start);
+    }
+
+    /**
+     * H18 链级剩余墙钟（ms）。缺键或链级上限≤0 → 返回 null（链级闸不启用，行为与上一代恒等）；
+     * 起点取本回合首次进入 execute 的墙钟，由 {@code TOOL_CTX_CHAIN_DEADLINE_MS} 下传的
+     * <b>剩余量</b>为准，禁自造字符串键读取。
+     */
+    private Long chainRemainingMs(Map<String, Object> ctx, long startNanos) {
+        if (chainMaxWallMs <= 0L) {
+            return null;
+        }
+        Object raw = ctx.get(ToolContextKeys.TOOL_CTX_CHAIN_DEADLINE_MS);
+        return raw instanceof Long remaining ? remaining : null;
     }
 
     /**
@@ -272,7 +387,7 @@ public class ToolExecutionService {
         DeviceStatusTool.DeviceStatusArgs args = new DeviceStatusTool.DeviceStatusArgs(
                 root.path("deviceSerial").asText(null),
                 root.hasNonNull("deviceModel") ? root.path("deviceModel").asText() : null);
-        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        long effectiveDeadline = deadlineOf(deadline, meta);
         ToolContext toolContext = new ToolContext(ctx);
         Callable<DeviceStatusTool.ExecutionOutcome> call =
                 () -> deviceStatusTool.query(args, toolContext);
@@ -311,8 +426,8 @@ public class ToolExecutionService {
             // 不吞异常（D8）：未预期异常分类 BACKEND_FAIL 5000 族并 WARN 留根因类名
             log.warn("工具执行未预期异常 tool={} :: {}", toolName, unexpected.getClass().getName());
             outcome = ToolOutcome.BACKEND_FAIL;
-            code = "5000";
-            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            code = BACKEND_FAIL_CODE;
+            payload = BACKEND_FAIL_PAYLOAD;
             resultCount = null;
             resultBytes = null;
         }
@@ -374,7 +489,7 @@ public class ToolExecutionService {
                 root.hasNonNull("topK") ? root.path("topK").asInt() : null,
                 root.hasNonNull("documentId") ? root.path("documentId").asText() : null,
                 root.hasNonNull("faultCode") ? root.path("faultCode").asText() : null);
-        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        long effectiveDeadline = deadlineOf(deadline, meta);
         ToolContext toolContext = new ToolContext(ctx);
         Callable<FaultManualSearchTool.SearchOutcome> call =
                 () -> faultManualSearchTool.search(args, toolContext);
@@ -409,8 +524,8 @@ public class ToolExecutionService {
         } catch (Exception unexpected) {
             log.warn("工具执行未预期异常 tool=search_fault_manual :: {}", unexpected.getClass().getName());
             outcome = ToolOutcome.BACKEND_FAIL;
-            code = "5000";
-            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            code = BACKEND_FAIL_CODE;
+            payload = BACKEND_FAIL_PAYLOAD;
             resultBytes = null;
             dataSource = null;
         }
@@ -490,7 +605,7 @@ public class ToolExecutionService {
                 root.hasNonNull("faultCode") ? root.path("faultCode").asText() : null,
                 root.hasNonNull("timeFrom") ? root.path("timeFrom").asText() : null,
                 root.hasNonNull("timeTo") ? root.path("timeTo").asText() : null);
-        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        long effectiveDeadline = deadlineOf(deadline, meta);
         ToolContext toolContext = new ToolContext(ctx);
         Callable<MaintenanceTicketTool.ExecutionOutcome> call =
                 () -> maintenanceTicketTool.query(args, toolContext);
@@ -523,8 +638,8 @@ public class ToolExecutionService {
             log.warn("工具执行未预期异常 tool=query_maintenance_ticket :: {}",
                     unexpected.getClass().getName());
             outcome = ToolOutcome.BACKEND_FAIL;
-            code = "5000";
-            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            code = BACKEND_FAIL_CODE;
+            payload = BACKEND_FAIL_PAYLOAD;
             resultBytes = null;
         }
 
@@ -597,7 +712,7 @@ public class ToolExecutionService {
                 root.hasNonNull("partKeyword") ? root.path("partKeyword").asText() : null,
                 root.hasNonNull("deviceModel") ? root.path("deviceModel").asText() : null,
                 root.hasNonNull("faultCode") ? root.path("faultCode").asText() : null);
-        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        long effectiveDeadline = deadlineOf(deadline, meta);
         ToolContext toolContext = new ToolContext(ctx);
         Callable<SparePartTool.SearchOutcome> call =
                 () -> sparePartTool.search(args, toolContext);
@@ -633,8 +748,8 @@ public class ToolExecutionService {
             log.warn("工具执行未预期异常 tool=query_spare_part :: {}",
                     unexpected.getClass().getName());
             outcome = ToolOutcome.BACKEND_FAIL;
-            code = "5000";
-            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            code = BACKEND_FAIL_CODE;
+            payload = BACKEND_FAIL_PAYLOAD;
             resultBytes = null;
             dataSource = null;
         }
@@ -705,7 +820,7 @@ public class ToolExecutionService {
         SpareStockTool.SpareStockArgs args = new SpareStockTool.SpareStockArgs(
                 root.hasNonNull("partCode") ? root.path("partCode").asText() : null,
                 root.hasNonNull("deviceModel") ? root.path("deviceModel").asText() : null);
-        long effectiveDeadline = deadline != null ? deadline : meta.deadlineMs();
+        long effectiveDeadline = deadlineOf(deadline, meta);
         ToolContext toolContext = new ToolContext(ctx);
         Callable<SpareStockTool.StockOutcome> call =
                 () -> spareStockTool.search(args, toolContext);
@@ -738,8 +853,8 @@ public class ToolExecutionService {
             log.warn("工具执行未预期异常 tool=query_spare_stock :: {}",
                     unexpected.getClass().getName());
             outcome = ToolOutcome.BACKEND_FAIL;
-            code = "5000";
-            payload = "{\"error\":\"BACKEND_FAIL\",\"code\":\"5000\",\"message\":\"系统繁忙，请稍后重试\"}";
+            code = BACKEND_FAIL_CODE;
+            payload = BACKEND_FAIL_PAYLOAD;
             resultBytes = null;
         }
 
@@ -751,20 +866,23 @@ public class ToolExecutionService {
         return result;
     }
 
+    /**
+     * H16 deadline 单一解析点：五条支路禁再各自内联三元式。
+     * 语义与逐字等价前提（H21 对照锚）：显式值优先、缺省回落 catalog 冻结值；链级钳制已在
+     * {@link #execute} 统一裁决面完成，本方法只做缺省回落，<b>禁</b>在此再读配置或环境变量。
+     */
+    private static long deadlineOf(Long deadline, ToolRiskMetadata meta) {
+        return deadline != null ? deadline : meta.deadlineMs();
+    }
+
+    /**
+     * H17：唯一执行提交入口——五条支路共用，禁在支路内各自取用执行器。
+     * 语义等价前提（H21 对照锚）：仍为「提交 + {@code Future.get(deadline)} + 超时 cancel(true)」，
+     * 仅在执行器外加在飞许可闸；许可不足抛 {@link ToolConcurrencyGate.ToolRejectedException}，
+     * 由调用侧既有 {@code catch (Exception)} 之前的显式分支映射 DENIED（H19，禁落 5000 族）。
+     */
     private <T> T runWithDeadline(Callable<T> call, long deadlineMs) throws Exception {
-        Future<T> future = deadlineExecutor.submit(call);
-        try {
-            return future.get(deadlineMs, TimeUnit.MILLISECONDS);
-        } catch (TimeoutException e) {
-            future.cancel(true);
-            throw e;
-        } catch (ExecutionException e) {
-            Throwable cause = e.getCause();
-            if (cause instanceof Exception ex) {
-                throw ex;
-            }
-            throw e;
-        }
+        return concurrencyGate.submit(call, deadlineMs);
     }
 
     // ---------------- 审计组装（required 9 键恒有值；可空键缺失留 null） ----------------

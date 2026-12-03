@@ -261,6 +261,19 @@ app:
       enabled: ${TOOL_T4_ENABLED:false}
     t5:
       enabled: ${TOOL_T5_ENABLED:false}
+    # ------------------------------------------------------------------
+    # H17/H18 新增：并发在飞上限与链级工具墙钟预算（D50 两个真实缺口的配置注入面）。
+    # 键名按 H12 命名令**不带代际号**；缺省值唯一真值源在代码常量，此处只做注入与覆盖。
+    #   max-inflight      缺省 4 = maxToolCallsPerTurn 同源（禁在本文件另立第二个数字，H16）。
+    #   max-wall-ms       链级工具墙钟总额，由 D45 冻结参数推导：
+    #                     totalDeadline 60000 − modelTurnReservedMs 30000 = 30000 可用，
+    #                     可达最坏组合 3*R2(8000) + 1*R1(5000) = 29000，故取 29000（对 60000 余 1000，H18）。
+    #   max-wall-ms=0     语义为「链级闸不启用」，保持上一代行为恒等——非「预算 0 全拒」。
+    # ------------------------------------------------------------------
+    concurrency:
+      max-inflight: ${TOOL_CONCURRENCY_MAX_IN_FLIGHT:4}
+    chain:
+      max-wall-ms: ${TOOL_CHAIN_MAX_WALL_MS:29000}
   # ------------------------------------------------------------------
   # 新增：pgvector 独立连接与正式向量表（与 MySQL 主数据源隔离）。
   # 密码通过环境变量 PGVECTOR_DB_PASSWORD 注入，冒号后仅为本地开发默认值，生产必须覆盖。

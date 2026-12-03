@@ -7,6 +7,7 @@ import com.zl.d50.history.ChatHistoryService;
 import com.zl.d50.tool.TicketCandidateStore;
 import com.zl.d50.tool.ToolContextKeys;
 import com.zl.d50.tool.ToolOutcome;
+import com.zl.d50.tool.meta.ToolDescriptor;
 import com.zl.d50.tool.meta.ToolRiskMetadata;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.beans.factory.annotation.Value;
@@ -85,7 +86,7 @@ public class MaintenanceTicketTool {
     public MaintenanceTicketTool(TicketCandidateStore store,
                                  ChatHistoryService historyService,
                                  AccessProperties accessProperties,
-                                 @Value("${app.tool.t3.enabled:false}") boolean toolEnabled) {
+                                 @Value("${" + ToolDescriptor.T3_ENABLED_KEY + ":false}") boolean toolEnabled) {
         this.store = store;
         this.historyService = historyService;
         this.accessProperties = accessProperties;

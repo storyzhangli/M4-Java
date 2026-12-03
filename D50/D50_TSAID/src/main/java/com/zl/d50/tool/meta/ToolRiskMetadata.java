@@ -1,5 +1,6 @@
 package com.zl.d50.tool.meta;
 
+import com.zl.d50.tool.ToolNames;
 import java.util.List;
 
 /**
@@ -30,7 +31,7 @@ public record ToolRiskMetadata(String toolName,
 
     /** T1 实例：D45 catalog 逐字冻结值。 */
     public static final ToolRiskMetadata T1_DEVICE_STATUS = new ToolRiskMetadata(
-            "get_device_status",
+            ToolNames.GET_DEVICE_STATUS,
             "R1",
             "NONE",
             "DERIVED",
@@ -52,7 +53,7 @@ public record ToolRiskMetadata(String toolName,
      * 由执行体结果覆写（audit dataSourceOverride），禁串 T1 值。
      */
     public static final ToolRiskMetadata T2_FAULT_MANUAL = new ToolRiskMetadata(
-            "search_fault_manual",
+            ToolNames.SEARCH_FAULT_MANUAL,
             "R1",
             "NONE",
             "AVAILABLE",
@@ -70,7 +71,7 @@ public record ToolRiskMetadata(String toolName,
      * 同 T1 裁决范式「catalog 长句属叙事注记」）。
      */
     public static final ToolRiskMetadata T3_MAINTENANCE_TICKET = new ToolRiskMetadata(
-            "query_maintenance_ticket",
+            ToolNames.QUERY_MAINTENANCE_TICKET,
             "R2",
             "NONE",
             "MISSING",
@@ -91,7 +92,7 @@ public record ToolRiskMetadata(String toolName,
      * dataOrigin=MISSING 为 catalog 逐字（库存台账语义无源——T5 上线不改变 T4 该值，H13）。
      */
     public static final ToolRiskMetadata T4_SPARE_PART = new ToolRiskMetadata(
-            "query_spare_part",
+            ToolNames.QUERY_SPARE_PART,
             "R2",
             "NONE",
             "MISSING",
@@ -108,7 +109,7 @@ public record ToolRiskMetadata(String toolName,
      * <b>禁入出参</b>（H3）；allowedFields=§8.2 出参白名单 10 项。
      */
     public static final ToolRiskMetadata T5_SPARE_STOCK = new ToolRiskMetadata(
-            "query_spare_stock",
+            ToolNames.QUERY_SPARE_STOCK,
             "R2",
             "NONE",
             "AVAILABLE",

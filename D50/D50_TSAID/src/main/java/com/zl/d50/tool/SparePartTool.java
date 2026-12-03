@@ -1,5 +1,6 @@
 package com.zl.d50.tool;
 
+import com.zl.d50.tool.meta.ToolDescriptor;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zl.d50.access.AccessProperties;
 import com.zl.d50.access.AuthContext;
@@ -105,7 +106,7 @@ public class SparePartTool {
                          AccessProperties accessProperties,
                          DocumentChunkIndexMapper chunkIndexMapper,
                          KnowledgeDocumentMapper knowledgeDocumentMapper,
-                         @Value("${app.tool.t4.enabled:false}") boolean toolEnabled) {
+                         @Value("${" + ToolDescriptor.T4_ENABLED_KEY + ":false}") boolean toolEnabled) {
         this.knowledgeRetrievalService = knowledgeRetrievalService;
         this.ragRetrievalService = ragRetrievalService;
         this.properties = properties;

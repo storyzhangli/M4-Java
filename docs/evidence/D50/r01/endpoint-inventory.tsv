@@ -1,0 +1,85 @@
+# D50 endpoint inventory (R01)  module=D50/D50_TSAID
+# cols: file	annotation	line	path	classBase	requireAdminWithin12Lines
+# 口径: 端点数=方法级映射(位于首个 class 声明之后的 *Mapping)；类级 @RequestMapping 单列不计入端点数
+D50\D50_TSAID\src\main\java\com\zl\d50\controller\ChatController.java	Request	L38	/api/v1/ai	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\controller\ChatController.java	Post	L70	/chat		
+D50\D50_TSAID\src\main\java\com\zl\d50\controller\ChatController.java	Get	L156	/health		
+D50\D50_TSAID\src\main\java\com\zl\d50\controller\ChatStreamController.java	Request	L57	/api/v1/ai	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\controller\ChatStreamController.java	Post	L86	/chat/stream		
+D50\D50_TSAID\src\main\java\com\zl\d50\device\DeviceChatController.java	Request	L23	/api/v1/device	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\device\DeviceChatController.java	Post	L46	/chat		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Request	L38	/api/v1/documents	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Post	L117	/register		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Post	L124	/import		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Get	L133	/{documentId}		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Get	L138			
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Get	L146	/{documentId}/pages		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Get	L155	/{documentId}/pages/{pageNumber}		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Get	L166	/{documentId}/chunks		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\controller\DocumentController.java	Get	L180	/{documentId}/chunks/comparison		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\embedding\controller\EmbeddingController.java	Request	L29	/api/v1	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\document\embedding\controller\EmbeddingController.java	Get	L62	/embeddings/model		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\embedding\controller\EmbeddingController.java	Post	L70	/documents/{documentId}/embeddings		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\embedding\controller\EmbeddingController.java	Post	L89	/embeddings/index/compatibility		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\retrieval\SimilaritySearchController.java	Request	L20	/api/v1/retrieval	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\document\retrieval\SimilaritySearchController.java	Post	L35	/search		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\sync\DxxSyncController.java	Request	L35	/api/v1/sync	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\document\sync\DxxSyncController.java	Get	L95	/status		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\sync\DxxSyncController.java	Post	L103	/retry		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\sync\DxxSyncController.java	Post	L116	/consistency		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\table\TableController.java	Request	L36	/api/v1	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\document\table\TableController.java	Get	L107	/documents/{documentId}/tables		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\table\TableController.java	Get	L122	/tables/{tableId}/rows		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\table\TableController.java	Get	L135	/documents/{documentId}/tables/query		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\table\TableController.java	Post	L156	/documents/{documentId}/tables/extract		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Request	L34	/api/v1/vector-index	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Post	L102	/index		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Post	L114	/documents/{documentId}/index		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Delete	L124	/documents/{documentId}		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Post	L139	/reconcile		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Post	L148	/recover		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Get	L157	/documents/{documentId}/status		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorindex\VectorIndexController.java	Get	L166	/documents/{documentId}/chunks		
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorstore\PgVectorController.java	Request	L27	/api/v1/vector-store	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorstore\PgVectorController.java	Post	L51	/documents		ADMIN
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorstore\PgVectorController.java	Post	L60	/search		ADMIN
+D50\D50_TSAID\src\main\java\com\zl\d50\document\vectorstore\PgVectorController.java	Get	L69	/stats		ADMIN
+D50\D50_TSAID\src\main\java\com\zl\d50\history\HistoryController.java	Request	L22	/api/v1/ai	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\history\HistoryController.java	Get	L37	/sessions		
+D50\D50_TSAID\src\main\java\com\zl\d50\history\HistoryController.java	Get	L53	/sessions/{sessionId}/messages		
+D50\D50_TSAID\src\main\java\com\zl\d50\hybrid\web\HybridKeywordIndexController.java	Request	L23	/api/v1/hybrid/keyword-index	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\hybrid\web\HybridKeywordIndexController.java	Get	L39	/stats		ADMIN
+D50\D50_TSAID\src\main\java\com\zl\d50\hybrid\web\HybridKeywordIndexController.java	Post	L45	/rebuild		ADMIN
+D50\D50_TSAID\src\main\java\com\zl\d50\hybrid\web\HybridRagController.java	Request	L23	/api/v1/hybrid/rag	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\hybrid\web\HybridRagController.java	Post	L34	/ask		
+D50\D50_TSAID\src\main\java\com\zl\d50\hybrid\web\HybridSearchController.java	Request	L23	/api/v1/hybrid/retrieval	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\hybrid\web\HybridSearchController.java	Post	L33	/search		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneEmbeddingController.java	Request	L26	/api/v1/one/embeddings	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneEmbeddingController.java	Get	L46	/usage		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneEmbeddingController.java	Get	L60	/model		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneEmbeddingController.java	Post	L69	/index/compatibility		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneRagController.java	Request	L21	/api/v1/one/rag	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneRagController.java	Post	L31	/ask		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneSimilaritySearchController.java	Request	L21	/api/v1/one/retrieval	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneSimilaritySearchController.java	Post	L31	/search		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneVectorIndexController.java	Request	L35	/api/v1/one/vector-index	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneVectorIndexController.java	Post	L87	/index		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneVectorIndexController.java	Delete	L96	/documents/{documentId}		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneVectorIndexController.java	Get	L105	/documents/{documentId}/status		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneVectorIndexController.java	Get	L111	/documents/{documentId}/chunks		
+D50\D50_TSAID\src\main\java\com\zl\d50\one\web\OneVectorIndexController.java	Post	L117	/reconcile		
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Request	L31	/api/v1/ai	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Get	L81	/prompts		
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Get	L92	/prompts/{templateId}		
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Post	L100	/prompts		
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Put	L110	/prompts/{templateId}		
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Patch	L121	/prompts/{templateId}/status		
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Delete	L131	/prompts/{templateId}		
+D50\D50_TSAID\src\main\java\com\zl\d50\prompt\PromptTemplateController.java	Get	L141	/roles		
+D50\D50_TSAID\src\main\java\com\zl\d50\rag\controller\RagController.java	Request	L20	/api/v1/rag	CLASS	
+D50\D50_TSAID\src\main\java\com\zl\d50\rag\controller\RagController.java	Post	L35	/ask		
+# METHOD_LEVEL(=端点数)=57
+# CLASS_LEVEL=20
+# TOTAL_ANNOTATIONS=77
+# ADMIN_NEAR_METHOD=5
+# CONTROLLER_FILES=20

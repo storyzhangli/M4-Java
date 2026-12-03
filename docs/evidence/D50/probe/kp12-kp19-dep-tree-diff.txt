@@ -1,0 +1,31 @@
+# KP12/KP19 依赖树前后对照 (D50 R01)
+# 命令: mvn -o dependency:tree -Dincludes=com.networknt -f D50\pom.xml -pl D50_TSAID
+# before: 1563B/22行 (A7 改 pom 前, 11:30)   after: 1563B/22行 (A7 改 pom 后, 12:01)
+#
+# 原始 Compare-Object 差异 = 4 行，逐行核验全部为 Maven 自带页脚:
+#   <= [INFO] Total time:  4.961 s
+#   => [INFO] Total time:  5.644 s
+#   <= [INFO] Finished at: 2026-12-03T11:30:43+08:00
+#   => [INFO] Finished at: 2026-12-03T12:01:34+08:00
+#
+# 归一化口径: 剥离 'Total time' / 'Finished at' 两类页脚行后再比对 -> 差异行数 = 0
+#
+# 依赖内容两侧同线:
+#   before: [INFO]             \- com.networknt:json-schema-validator:jar:2.0.0:compile
+#   after : [INFO]             \- com.networknt:json-schema-validator:jar:2.0.0:compile
+#
+# 判定: 绿灯。
+#   A7 仅在 D50\pom.xml 的 dependencyManagement 显式声明既有传递依赖
+#   com.networknt:json-schema-validator:2.0.0（经 spring-ai-starter-model-deepseek:1.1.8 传递，深度 4），
+#   未新增构件、未改变解析版本、未触发任何版本跃迁。
+#   满足 H20 第 3 款留痕要求，以及用户 pom 解禁三约束第 3 条（改动前后各跑一次 dependency:tree 留痕对照）。
+#
+# 附带核验（KP19 第 2 款：D45 冻结件与 5 件 Schema 字节未变）:
+#   D50 侧 5 件 Schema 与 docs\evidence\D45\r01\schemas 逐字节对照见 probe\d50-protocol.json 的 d45ByteCompare:
+#     T1 get_device_status         = IDENTICAL
+#     T2 search_fault_manual       = IDENTICAL
+#     T3 query_maintenance_ticket  = IDENTICAL
+#     T4 query_spare_part          = IDENTICAL
+#     T5 query_spare_stock         = ABSENT（D45 未冻结该件，T5 系 D49 新增，故旁证不适用）
+#   即本轮 A7 与 H17/H18 改造未触碰任何 Schema 字节；
+#   T5 的锚值漂移发生在本轮开工之前的骨架提交 16813fa（详见 d50-protocol.json findings）。

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "d50-protocol-1",
+  "generatedAt": "2026-12-03 12:22:55",
+  "generatedBy": "KP16 现算（禁手抄注释值；D23 建件要求）",
+  "module": "D50/D50_TSAID",
+  "gitHead": "6bca206",
+  "schemas": [
+    {
+      "tid": "T1",
+      "tool": "get_device_status",
+      "resource": "tools/get_device_status.schema.json",
+      "bytes": 1020,
+      "sha256": "06d3024fe1b6ce43233e6f770bd5da31fa5e9ff86cce4ee4a80f53d7c1004e28",
+      "commentAnchorSha8": "",
+      "commentAnchorBytes": "",
+      "anchorCheck": "NO_ANCHOR",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL"
+    },
+    {
+      "tid": "T2",
+      "tool": "search_fault_manual",
+      "resource": "tools/search_fault_manual.schema.json",
+      "bytes": 1403,
+      "sha256": "fd51cb5a84afce85f4734d822f74e300032974bebad567acac40d1c086246c27",
+      "commentAnchorSha8": "",
+      "commentAnchorBytes": "",
+      "anchorCheck": "NO_ANCHOR",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL"
+    },
+    {
+      "tid": "T3",
+      "tool": "query_maintenance_ticket",
+      "resource": "tools/query_maintenance_ticket.schema.json",
+      "bytes": 1186,
+      "sha256": "82eac28fbb2243656ecf4aacf869b8bba9cfcae42cdb8d5e28be3b65d7d9e8ff",
+      "commentAnchorSha8": "82EAC28F",
+      "commentAnchorBytes": "",
+      "anchorCheck": "MATCH",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL"
+    },
+    {
+      "tid": "T4",
+      "tool": "query_spare_part",
+      "resource": "tools/query_spare_part.schema.json",
+      "bytes": 1017,
+      "sha256": "ab7ae9f37c497cc1c9b6e29ceb6375be282c0458e1b74b493a1e7966f4364ea2",
+      "commentAnchorSha8": "AB7AE9F3",
+      "commentAnchorBytes": "1017",
+      "anchorCheck": "MATCH",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL"
+    },
+    {
+      "tid": "T5",
+      "tool": "query_spare_stock",
+      "resource": "tools/query_spare_stock.schema.json",
+      "bytes": 1306,
+      "sha256": "ff26fbf2c42d6efa474c8e94b1183f49924362d5698d1860691564f423b95481",
+      "commentAnchorSha8": "D78D384D",
+      "commentAnchorBytes": "1310",
+      "anchorCheck": "MISMATCH",
+      "d45FrozenCopyPresent": false,
+      "d45ByteCompare": "ABSENT"
+    }
+  ],
+  "fixtureAnchors": {
+    "fixture_truth_json": {
+      "path": "D50/D50_TSAID/src/test/resources/d50-table-fixtures/fixture-truth.json",
+      "bytes": 11798,
+      "sha8": "D967C36B"
+    },
+    "manifest_file": "D50/D50_TSAID/src/test/resources/d50-table-fixtures/FIXTURE-SHA256.txt",
+    "d49_predecessor_sha8": "CD1306E6"
+  },
+  "findings": [
+    "T5 注释锚 D78D384D/1310B 与实测 FF26FBF2/1306B 不符：骨架提交 16813fa 代际扁平化改写 $id(https://zl.d49/ 到 zl.d50) 并删除 description 内 D49 字样，净 -4B；其余四件因 $id 含 d45 未被匹配命中。",
+    "D45 r01/schemas 仅冻结 4 件，query_spare_stock(T5) 系 D49 新增，D45 逐字节旁证不适用（非缺陷）。",
+    "任务书 0.4 将 82EAC28F 记给 search_fault_manual 有误：实测该锚属 T3 query_maintenance_ticket(ToolDefinitionFactory.java:79)；search_fault_manual(T2) 无注释锚，实测 FD51CB5A。",
+    "FIXTURE-SHA256.txt 对 fixture-truth.json 登记锚 cd1306e6 为 D49 旧值，16813fa 建件照抄未重算，6bca206 再改 1 行仍未重登记，致 PdfTableFixtureTruthTest:264 红灯；9 个 PDF/MD 夹具本体 D49 与 D50 逐字节恒等。"
+  ]
+}

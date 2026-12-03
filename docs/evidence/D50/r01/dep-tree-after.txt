@@ -1,0 +1,22 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< org.ai.m4.qw:D50_TSAID >-----------------------
+[INFO] Building D50_TSAID 1.0-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[WARNING] The artifact mysql:mysql-connector-java:jar:8.0.33 has been relocated to com.mysql:mysql-connector-j:jar:8.0.33: MySQL Connector/J artifacts moved to reverse-DNS compliant Maven 2+ coordinates.
+[INFO] 
+[INFO] --- dependency:3.8.1:tree (default-cli) @ D50_TSAID ---
+[WARNING] The artifact mysql:mysql-connector-java:jar:8.0.33 has been relocated to com.mysql:mysql-connector-j:jar:8.0.33: MySQL Connector/J artifacts moved to reverse-DNS compliant Maven 2+ coordinates.
+[INFO] org.ai.m4.qw:D50_TSAID:jar:1.0-SNAPSHOT
+[INFO] \- org.springframework.ai:spring-ai-starter-model-deepseek:jar:1.1.8:compile
+[INFO]    \- org.springframework.ai:spring-ai-autoconfigure-model-chat-client:jar:1.1.8:compile
+[INFO]       \- org.springframework.ai:spring-ai-client-chat:jar:1.1.8:compile
+[INFO]          \- io.modelcontextprotocol.sdk:mcp-json-jackson2:jar:0.18.3:compile
+[INFO]             \- com.networknt:json-schema-validator:jar:2.0.0:compile
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  5.644 s
+[INFO] Finished at: 2026-12-03T12:01:34+08:00
+[INFO] ------------------------------------------------------------------------
