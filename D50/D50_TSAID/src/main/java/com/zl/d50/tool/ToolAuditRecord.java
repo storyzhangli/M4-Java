@@ -10,7 +10,7 @@ import java.util.Map;
  * {@code ModelCallRecord} 同族：白名单、有序 Map、缺失保留 null 不填 0、六不写）。
  *
  * <p>键序与契约 properties 声明序一致；扩展两键（{@code ignoredIdentityKeys}/{@code retryCount}）
- * 属 D50-CONTRACT-EXT-1（任务书 §3.5 批准），追加于契约 20 键之后，均可 null。</p>
+ * 属D50-CONTRACT-EXT-1（任务书 §3.5 批准），追加于契约 20 键之后，均可 null。</p>
  *
  * <p>outcome 封闭七值；errorCode 映射既有族字符串（4001/4030/5000/5002）或 null；
  * argsDigest=toolInput 规范化 SHA-256 前 12，禁原文入日志。</p>

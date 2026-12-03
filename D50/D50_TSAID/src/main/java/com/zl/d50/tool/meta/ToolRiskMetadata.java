@@ -85,7 +85,7 @@ public record ToolRiskMetadata(String toolName,
     /**
      * T4 实例：D45 catalog query_spare_part 逐字冻结值（R2/NONE/MISSING/8000/6 字段，
      * allowedFields 原序原样—— 授权①的时效三元组走 catalog 追加键
-     * {@code allowedFieldsExtended D50}（D12），本 6 项禁自扩）。
+     * {@code allowedFieldsExtendedD50}（D12），本 6 项禁自扩）。
      * 身份=手册摘录检索（非库存/非价格，C-6/H2）；dataSource 机读值=corpus（检索语义同
      * T2，audit schema 封闭枚举内取值，同「catalog 长句属叙事注记」裁决范式）；
      * dataOrigin=MISSING 为 catalog 逐字（库存台账语义无源——T5 上线不改变 T4 该值，H13）。

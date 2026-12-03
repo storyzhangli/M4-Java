@@ -1,5 +1,5 @@
 {
-  "source": "受控构造（PDFBox 绘制 / Java2D 渲染， D50TableFixtureGen）",
+  "source": "受控构造（PDFBox 绘制 / Java2D 渲染，D50TableFixtureGen）",
   "coordinateSpace": "top-origin y = TextPosition.getYDirAdj() 同空间（文本基线距顶）；x=单元格文本起点",
   "geometry": {"tableX": 72.0, "headerBaselineTop": 82.0, "rowH": 22.0, "fontSize": 10.0, "pageW": 595.0, "pageH": 842.0},
   "files": [

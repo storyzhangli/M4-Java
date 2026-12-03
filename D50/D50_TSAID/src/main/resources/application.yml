@@ -114,7 +114,7 @@ app:
       # corpus=离线确定性辅助链（仅测试/离线配置）；正式 RAG 验收配置必须显式
       # D50_TOOL_KB_SOURCE=rag_vector_store 且 ACCESS_ENABLED=true（01 §配置矩阵，任务书 R03 §6.3）。
       # 模型不可见不可传（T2 Schema additionalProperties=false）。
-      tool-data-source: ${ D50_TOOL_KB_SOURCE:corpus}
+      tool-data-source: ${D50_TOOL_KB_SOURCE:corpus}
     # ------------------------------------------------------------------
     # 新增：文档导入（服务端校验、去重、基础解析）。
     # 与容器 multipart 限制分层；这里的限制在服务内独立生效，可环境变量覆盖。
@@ -316,7 +316,7 @@ app:
   # 新增：混合检索实验分支（关键词 BM25 + 向量 + RRF 融合）。
   # H2 硬契约：默认关闭（无 matchIfMissing）；关闭时 hybrid 全套 Bean 不装配、零行为差异。
   # H1 硬契约：本段为 application.yml 唯一追加改动，不触碰任何既有行；
-  # 参数与 docs/evidence/ D50/hybrid/probe/hybrid-params.json 冻结值一一对应（H6 禁事后调参）。
+  # 参数与 docs/evidence/D50/hybrid/probe/hybrid-params.json 冻结值一一对应（H6 禁事后调参）。
   # 倒排只读加载 PG d50_vector_store（零 DDL 零写入），规范指纹不等即 CORPUS_DRIFT fail-fast。
   # ------------------------------------------------------------------
   hybrid:
@@ -336,7 +336,7 @@ app:
   #     检索/会话/raw 端点与引入前逐字节一致（C05 证明）。
   # 取证矩阵经环境变量 ACCESS_ENABLED=true 启动注入（不落盘、不入 Git 修改）。
   # H9：本节零密钥；Bearer 凭据只存 MySQL one_auth_principal（SHA-256 哈希， H12 命名令），
-  #     明文仅在 docs/temp_docs/ D50/auth/fixture-tokens.json 夹具（禁提交）。
+  #     明文仅在 docs/temp_docs/D50/auth/fixture-tokens.json 夹具（禁提交）。
   # ------------------------------------------------------------------
   access:
     enabled: ${ACCESS_ENABLED:false}
@@ -356,7 +356,7 @@ app:
   #     不落盘修改本文件（D39 ACCESS_ENABLED 先例）。
   # 审计面：随 app.access.enabled 门禁（AdminAuditService 同条件装配），
   #     无独立开关——disabled 开发态零审计写入（H1 零差异）。
-  # 参数冻结：docs/evidence/ D50/probe/sync-params.json（fail-* 0=禁用，
+  # 参数冻结：docs/evidence/D50/probe/sync-params.json（fail-* 0=禁用，
   #     N=第 N 次调用抛一次 SIMULATED_PG_CONNECTION_LOST）。
   # ------------------------------------------------------------------
   vector-index:

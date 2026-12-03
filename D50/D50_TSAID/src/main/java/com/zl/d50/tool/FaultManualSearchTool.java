@@ -105,7 +105,7 @@ public class FaultManualSearchTool {
         if (accessProperties.isEnabled()
                 && !KnowledgeProperties.SOURCE_RAG.equals(properties.getToolDataSource())) {
             log.warn("ACCESS_ENABLED=true 但 tool-data-source={} —— T2 正式 RAG 权限检索链未启用，"
-                    + "当前为离线辅助链（验收需显式 D50_TOOL_KB_SOURCE=rag_vector_store）",
+                    + "当前为离线辅助链（验收需显式D50_TOOL_KB_SOURCE=rag_vector_store）",
                     properties.getToolDataSource());
         }
     }
