@@ -1,0 +1,31 @@
+# KP12 依赖树留痕（D50 R01）
+
+命令（PowerShell 7，工作目录=仓库根）：
+
+```powershell
+& mvn -o -B -f D50\pom.xml -pl D50_TSAID dependency:tree
+```
+
+本件为 §9.2 指定件名的落件，内容与 `docs/evidence/D50/r01/dep-tree-after.txt`（1563B / 22 行）
+同源同值，取「改后」态。pom 治理（H20/D22，networknt 显式声明）前后对照见
+`r01/dep-tree-before.txt` 与 `probe/kp12-kp19-dep-tree-diff.txt`（1919B / 31 行）。
+
+关键链（实测原文）：
+
+```
+org.ai.m4.qw:D50_TSAID:jar:1.0-SNAPSHOT
+\- org.springframework.ai:spring-ai-starter-model-deepseek:jar:1.1.8:compile
+   \- org.springframework.ai:spring-ai-autoconfigure-model-chat-client:jar:1.1.8:compile
+      \- org.springframework.ai:spring-ai-client-chat:jar:1.1.8:compile
+         \- io.modelcontextprotocol.sdk:mcp-json-jackson2:jar:0.18.3:compile
+            \- com.networknt:json-schema-validator:jar:2.0.0:compile
+```
+
+## 由本件可支撑与不可支撑的结论
+
+- **可支撑**：`json-schema-validator:2.0.0` 是经 MCP SDK **传递**引入，非本模块直接声明，
+  故 H20/D22 要求显式声明（避免上游升版即静默换版）。
+- **不可支撑**：依赖树只证「解析后版本」，不证「运行时实际加载」，更不证功能正确。
+  有效 POM 层面的属性与 profile 影响见 `probe/kp17-effective-pom.txt`（428374B / 11641 行）。
+- 附带告警（非错误）：`mysql:mysql-connector-java:8.0.33` 已 relocation 到
+  `com.mysql:mysql-connector-j:8.0.33`。本代未处理（改坐标属依赖变更，且与本轮需求无关）。
