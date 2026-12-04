@@ -69,6 +69,8 @@ public class ToolInputValidator {
                 registry.getSchema(ToolDefinitionFactory.rawT4Schema(), InputFormat.JSON));
         m.put(ToolNames.QUERY_SPARE_STOCK,
                 registry.getSchema(ToolDefinitionFactory.rawT5Schema(), InputFormat.JSON));
+        m.put(ToolNames.CREATE_TICKET_DRAFT,
+                registry.getSchema(ToolDefinitionFactory.rawT6Schema(), InputFormat.JSON));
         this.schemas = Collections.unmodifiableMap(m);
     }
 
@@ -143,6 +145,11 @@ public class ToolInputValidator {
      * <p>语义禁动（§8.1）：本方法走 <b>URI 入口</b>{@code getSchema(SchemaLocation)}，
      * 与内容入口不可互换；URI 单参入口只此一处使用。</p>
      */
+    /** T6 草稿创建入参校验入口（D51 新增；Schema 原文仍由 ToolDefinitionFactory 逐字节提供）。 */
+    public List<String> validateTicketDraftInput(String inputJson) {
+        return validate(ToolNames.CREATE_TICKET_DRAFT, inputJson);
+    }
+
     public List<String> validateSchemaAgainstMeta(String schemaJson) {
         try {
             JsonNode node = mapper.readTree(schemaJson);

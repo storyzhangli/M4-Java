@@ -61,6 +61,8 @@ public class ToolExecutionService {
     private final SparePartTool sparePartTool;
     /**  装配（null=T5 未装配；两轨物理分离 H13，注册互不依赖）。 */
     private final SpareStockTool spareStockTool;
+    /** T6 草稿执行体（D51 新增；<b>可空</b>——短构造器不装配，调用即显式失败支）。 */
+    private final TicketDraftTool ticketDraftTool;
     private final ToolInputValidator validator;
     private final ToolAuditRecorder auditRecorder;
     private final AccessProperties accessProperties;
@@ -139,7 +141,7 @@ public class ToolExecutionService {
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
-        this(deviceStatusTool, null, null, null, null, validator, auditRecorder, accessProperties);
+        this(deviceStatusTool, null, null, null, null, validator, auditRecorder, accessProperties, null);
     }
 
     public ToolExecutionService(DeviceStatusTool deviceStatusTool,
@@ -148,7 +150,7 @@ public class ToolExecutionService {
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
         this(deviceStatusTool, faultManualSearchTool, null, null, null, validator,
-                auditRecorder, accessProperties);
+                auditRecorder, accessProperties, null);
     }
 
     /**  前的 6 参首选（D48 测试夹具在用——保留为兼容委托，新工具传 null=显式失败支）。 */
@@ -159,7 +161,7 @@ public class ToolExecutionService {
                                 ToolAuditRecorder auditRecorder,
                                 AccessProperties accessProperties) {
         this(deviceStatusTool, faultManualSearchTool, maintenanceTicketTool, null, null,
-                validator, auditRecorder, accessProperties);
+                validator, auditRecorder, accessProperties, null);
     }
 
     // R02 DEFECT-1 教训沿袭（H6）：多构造器 @Component 必须 @Autowired 显式首选，
@@ -172,12 +174,14 @@ public class ToolExecutionService {
                                 SpareStockTool spareStockTool,
                                 ToolInputValidator validator,
                                 ToolAuditRecorder auditRecorder,
-                                AccessProperties accessProperties) {
+                                AccessProperties accessProperties,
+                                TicketDraftTool ticketDraftTool) {
         this.deviceStatusTool = deviceStatusTool;
         this.faultManualSearchTool = faultManualSearchTool;
         this.maintenanceTicketTool = maintenanceTicketTool;
         this.sparePartTool = sparePartTool;
         this.spareStockTool = spareStockTool;
+        this.ticketDraftTool = ticketDraftTool;
         this.validator = validator;
         this.auditRecorder = auditRecorder;
         this.accessProperties = accessProperties;
@@ -194,6 +198,10 @@ public class ToolExecutionService {
         }
         if (spareStockTool != null) {
             this.invokers.put(ToolNames.QUERY_SPARE_STOCK, this::executeSpareStock);
+        }
+        // D51 T6：沿用同一条件注册范式（短构造器传 null 即不入表，主流程按未注册显式回断）
+        if (ticketDraftTool != null) {
+            this.invokers.put(ToolNames.CREATE_TICKET_DRAFT, this::executeTicketDraft);
         }
     }
 
@@ -731,6 +739,96 @@ public class ToolExecutionService {
         ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
                 List.copyOf(ignoredIdentity));
         audit(meta, null, "mysql:one_spare_stock", traceId, ctx, result, rawInputJson, originalKeys,
+                ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
+                effectiveDeadline, resultBytes, start);
+        return result;
+    }
+
+    /**
+     * T6 工单草稿执行支路（D51 R1/R2）。次序与 {@code executeSpareStock} 逐字对齐，
+     * 使「R2 族子上限 → JSON 解析 → 身份字段剥离 → Schema 校验 → 装配 → 有界执行 → 审计」
+     * 六段样板在六条支路上同构，DoD-4 计数面可比。
+     *
+     * <p>与 T5 的唯一实质差异：{@code userId} 不由模型入参提供，而从上下文
+     * {@code AuthContext} 取——去重主体必须服务端权威（理由见 {@code TicketDraftTool}
+     * 类注释：模型可自报身份则幂等语义当场失效）。故本支路照做
+     * {@code FORBIDDEN_IDENTITY_FIELDS} 剥离，模型若塞 userId 一律丢弃并记审计。</p>
+     *
+     * <p>审计数据源标 {@code mysql:one_ticket_draft}：草稿表而非工单表，
+     * 与 H23「零正式工单写入」在审计面上可分辨。</p>
+     */
+    private ToolInvocationResult executeTicketDraft(String rawInputJson, Map<String, Object> ctx,
+                                                    String traceId, ToolRiskMetadata meta,
+                                                    Long deadline, int priorCalls,
+                                                    Integer sameToolCalls, long start) {
+        int effectiveFamily = sameToolCalls != null ? sameToolCalls : priorCalls;
+        if (effectiveFamily >= MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN) {
+            log.warn("RESOURCE_GUARD tool=create_ticket_draft sameR2Calls={} 达 R2 族子上限={}（D9/H29）",
+                    effectiveFamily, MaintenanceTicketTool.MAX_TICKET_CALLS_PER_TURN);
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.BACKEND_FAIL, "5002",
+                    "{\"error\":\"RESOURCE_GUARD\",\"code\":\"5002\","
+                    + "\"message\":\"本回合该工具调用次数已达上限\"}", 1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        JsonNode root;
+        try {
+            root = mapper.readTree(rawInputJson == null ? "" : rawInputJson);
+        } catch (Exception parseFailure) {
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\",\"message\":\"toolInput 非法 JSON\"}",
+                    1, List.of());
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, List.of(), null, null, null, start);
+            return r;
+        }
+        List<String> originalKeys = new ArrayList<>();
+        List<String> ignoredIdentity = new ArrayList<>();
+        JsonNode cleaned = root;
+        if (root instanceof ObjectNode obj) {
+            obj.fieldNames().forEachRemaining(originalKeys::add);
+            for (String forbidden : ToolContextKeys.FORBIDDEN_IDENTITY_FIELDS) {
+                if (obj.has(forbidden)) {
+                    obj.remove(forbidden);
+                    ignoredIdentity.add(forbidden);
+                }
+            }
+            cleaned = obj;
+        }
+        List<String> violations = validator.validateTicketDraftInput(cleaned.toString());
+        if (!violations.isEmpty()) {
+            log.info("INVALID_ARGS tool=create_ticket_draft violationCount={}（参数原文不落日志）",
+                    violations.size());
+            ToolInvocationResult r = new ToolInvocationResult(ToolOutcome.INVALID_ARGS, "4001",
+                    "{\"error\":\"INVALID_ARGS\",\"code\":\"4001\","
+                    + "\"message\":\"草稿参数不合法（faultCode / symptomSummary / deviceModel 至少一项）\"}",
+                    1, List.copyOf(ignoredIdentity));
+            audit(meta, null, null, traceId, ctx, r, rawInputJson, originalKeys,
+                    ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity), null, null, start);
+            return r;
+        }
+
+        TicketDraftTool.TicketDraftArgs args = new TicketDraftTool.TicketDraftArgs(
+                root.hasNonNull("faultCode") ? root.path("faultCode").asText() : null,
+                root.hasNonNull("deviceModel") ? root.path("deviceModel").asText() : null,
+                root.hasNonNull("symptomSummary") ? root.path("symptomSummary").asText() : null,
+                root.hasNonNull("ticketCategory") ? root.path("ticketCategory").asText() : null,
+                root.hasNonNull("requestKey") ? root.path("requestKey").asText() : null);
+        long effectiveDeadline = deadlineOf(deadline, meta);
+        ToolContext toolContext = new ToolContext(ctx);
+        Callable<TicketDraftTool.DraftOutcome> call = () -> ticketDraftTool.create(args, toolContext);
+
+        GuardedRun<TicketDraftTool.DraftOutcome> guarded = runGuarded(call, effectiveDeadline,
+                ToolNames.CREATE_TICKET_DRAFT, TicketDraftTool.DraftOutcome::outcome);
+        TicketDraftTool.DraftOutcome exec = guarded.exec();
+        int attempts = guarded.attempts();
+        ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
+        String code = exec != null ? exec.errorCode() : guarded.code();
+        String payload = exec != null ? exec.payloadJson() : guarded.payload();
+        Integer resultBytes = exec != null ? exec.resultBytes() : null;
+
+        ToolInvocationResult result = new ToolInvocationResult(outcome, code, payload, attempts,
+                List.copyOf(ignoredIdentity));
+        audit(meta, null, "mysql:one_ticket_draft", traceId, ctx, result, rawInputJson, originalKeys,
                 ignoredIdentity.isEmpty() ? null : List.copyOf(ignoredIdentity),
                 effectiveDeadline, resultBytes, start);
         return result;

@@ -278,7 +278,12 @@ app:
   # 新增：pgvector 独立连接与正式向量表（与 MySQL 主数据源隔离）。
   # 密码通过环境变量 PGVECTOR_DB_PASSWORD 注入，冒号后仅为本地开发默认值，生产必须覆盖。
   # ------------------------------------------------------------------
-  pgvector:
+  # D51 T6 工单草稿面（H25：窗口参数默认值全仓唯一落点，源码内禁第二处数字副本）
+  # 键名走无代际号形态，原因见偏差 D37；开关默认 false（写面工具须显式授权才启）
+  ticket:
+    draft:
+      enabled: ${TICKET_DRAFT_ENABLED:false}
+      window-seconds: ${TICKET_DRAFT_WINDOW_SECONDS:3600}
     enabled: ${PGVECTOR_ENABLED:true}
     host: ${PGVECTOR_HOST:192.168.200.153}
     port: ${PGVECTOR_PORT:5432}

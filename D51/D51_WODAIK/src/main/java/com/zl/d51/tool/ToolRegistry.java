@@ -113,4 +113,22 @@ public class ToolRegistry {
                 .inputType(d.argsType())
                 .build();
     }
+
+    /**
+     * T6 装配（D51）：与执行体委托同一入口 {@code TicketDraftTool#create}（C12 双入口等价）；
+     * inputSchema=T6 件逐字节原文（本代净新增，SHA 登记 {@code probe\d51-protocol.json}）。
+     * 开关键真值源 {@link ToolDescriptor#T6_ENABLED_KEY}；
+     * 注意装配 Bean 存在性 ≠ 启用，禁用态模型可见但执行层 DISABLED 显式回断（H27 同族纪律）。
+     */
+    @Bean
+    public ToolCallback ticketDraftToolCallback(TicketDraftTool ticketDraftTool) {
+        ToolDescriptor d = ToolDescriptor.T6;
+        return FunctionToolCallback
+                .<TicketDraftTool.TicketDraftArgs, TicketDraftTool.DraftOutcome>builder(
+                        d.name(), (args, context) -> ticketDraftTool.create(args, context))
+                .description(d.description())
+                .inputSchema(ToolDefinitionFactory.rawT6Schema())
+                .inputType(d.argsType())
+                .build();
+    }
 }

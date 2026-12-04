@@ -1,0 +1,140 @@
+{
+  "schemaVersion": "d51-key-vectors-1",
+  "contract": "H24 幂等键构成封闭（任务书 §2 H24）",
+  "formula": "draft_key = SHA-256( userId + '|' + faultCodeNorm + '|' + windowBucket )",
+  "windowSeconds": 3600,
+  "bucketSemantics": "windowBucket = floorDiv(epochSec, windowSeconds) * windowSeconds —— 取窗口起点（绝对 epoch 秒），非商",
+  "normalization": "faultCodeNorm = trim().toUpperCase()；null 与全空白统一折叠为字面量 NA（不折叠 NULL 是为规避 MySQL 唯一索引对 NULL 的放行语义）",
+  "generatedAt": "2026-12-04 11:47:49",
+  "computationChannel": [
+    "通道一：.NET System.Security.Cryptography.SHA256（PowerShell 侧独立实算，见 docs/temp_docs/D51/key-vectors-raw.json）",
+    "通道二：Java com.zl.d51.tool.draft.IdempotencyKeyFactory（被测实现）",
+    "交叉锁：D51IdempotencyKeyFactoryTest 的 K-02 / K-05 / K-08 / K-09 四条断言把通道一的十六进制值直接钉进源码，改算法即红"
+  ],
+  "vectors": [
+    {
+      "id": "V1",
+      "userId": "u-1",
+      "faultCodeRaw": "E-42",
+      "faultCodeNorm": "E-42",
+      "epochSec": 1701340000,
+      "windowBucket": 1701338400,
+      "canonical": "u-1|E-42|1701338400",
+      "draftKey": "c9f192233f615643cca8f7e4eb6efbc7a1ac53ae0b1d4e5a954601b0fe3192b1",
+      "expectation": "基准向量",
+      "lockedByTest": "K-02"
+    },
+    {
+      "id": "V2",
+      "userId": "u-1",
+      "faultCodeRaw": "e-42",
+      "faultCodeNorm": "E-42",
+      "epochSec": 1701340000,
+      "windowBucket": 1701338400,
+      "canonical": "u-1|E-42|1701338400",
+      "draftKey": "c9f192233f615643cca8f7e4eb6efbc7a1ac53ae0b1d4e5a954601b0fe3192b1",
+      "expectation": "与 V1 同键（大小写不得分裂出两条草稿）",
+      "lockedByTest": "K-03"
+    },
+    {
+      "id": "V3",
+      "userId": "u-1",
+      "faultCodeRaw": null,
+      "faultCodeNorm": "NA",
+      "epochSec": 1701340000,
+      "windowBucket": 1701338400,
+      "canonical": "u-1|NA|1701338400",
+      "draftKey": "388f58ff97ea10bbce4f6e89b587cd893cf65738e1842f84d55cb2a5baf4f345",
+      "expectation": "null 故障码折叠 NA",
+      "lockedByTest": "K-05"
+    },
+    {
+      "id": "V4",
+      "userId": "u-1",
+      "faultCodeRaw": "   ",
+      "faultCodeNorm": "NA",
+      "epochSec": 1701340000,
+      "windowBucket": 1701338400,
+      "canonical": "u-1|NA|1701338400",
+      "draftKey": "388f58ff97ea10bbce4f6e89b587cd893cf65738e1842f84d55cb2a5baf4f345",
+      "expectation": "与 V3 同键（空白与 null 同折叠）",
+      "lockedByTest": "K-06"
+    },
+    {
+      "id": "V5",
+      "userId": "u-1",
+      "faultCodeRaw": "E-42",
+      "faultCodeNorm": "E-42",
+      "epochSec": 1701341999,
+      "windowBucket": 1701338400,
+      "canonical": "u-1|E-42|1701338400",
+      "draftKey": "c9f192233f615643cca8f7e4eb6efbc7a1ac53ae0b1d4e5a954601b0fe3192b1",
+      "expectation": "与 V1 同键（同窗末端第 3599 秒仍在本桶）",
+      "lockedByTest": "K-07",
+      "boundaryNote": "1701341999 = 桶起点 1701338400 + 3599，即任务书 KP23 所谓 epochSec % 3600 == 3599 侧"
+    },
+    {
+      "id": "V6",
+      "userId": "u-1",
+      "faultCodeRaw": "E-42",
+      "faultCodeNorm": "E-42",
+      "epochSec": 1701342000,
+      "windowBucket": 1701342000,
+      "canonical": "u-1|E-42|1701342000",
+      "draftKey": "414e2bcc09fc173fcc4ec2da3ac46cccfb7f738816a5c6f9897802695cf88c72",
+      "expectation": "与 V1 异键（跨窗首秒，epochSec % 3600 == 0 侧）",
+      "lockedByTest": "K-08",
+      "boundaryNote": "KP23 定性结论：跨窗产生第 2 行属既定语义，非缺陷（用户 A 项裁决 KP23）"
+    },
+    {
+      "id": "V7",
+      "userId": "u-2",
+      "faultCodeRaw": "E-42",
+      "faultCodeNorm": "E-42",
+      "epochSec": 1701340000,
+      "windowBucket": 1701338400,
+      "canonical": "u-2|E-42|1701338400",
+      "draftKey": "f9ec57638bab2daee8f91a6cf9dd26fc7235432684b90d86921b1e6e480d94a9",
+      "expectation": "与 V1 异键（换去重主体，不同用户不得互相吞单）",
+      "lockedByTest": "K-09"
+    },
+    {
+      "id": "V8",
+      "userId": "u-1",
+      "faultCodeRaw": " e-42 ",
+      "faultCodeNorm": "E-42",
+      "epochSec": 1701340000,
+      "windowBucket": 1701338400,
+      "canonical": "u-1|E-42|1701338400",
+      "draftKey": "c9f192233f615643cca8f7e4eb6efbc7a1ac53ae0b1d4e5a954601b0fe3192b1",
+      "expectation": "与 V1 同键（首尾空格先裁剪再归一）",
+      "lockedByTest": "K-04"
+    }
+  ],
+  "equivalenceMatrix": {
+    "sameKey": [
+      "V1==V2",
+      "V1==V5",
+      "V1==V8",
+      "V3==V4"
+    ],
+    "differentKey": [
+      "V1!=V3",
+      "V1!=V6",
+      "V1!=V7",
+      "V6!=V1",
+      "V7!=V6"
+    ]
+  },
+  "collisionFace": {
+    "issue": "三段以竖线拼接，若 userId 自身含竖线，(u|X, E-1) 与 (u, X|E-1) 可拼出同一串",
+    "mitigation": "userId 段禁含 '|'，违规在派生前即拒（K-14）；userId 空/空白/纯空格三类一律拒（K-13）",
+    "status": "PASS"
+  },
+  "rejectionFace": {
+    "windowSecondsNonPositive": "IllegalArgumentException（K-11）",
+    "negativeEpochSec": "按 Math.floorDiv 取 floor，禁向零截断（K-12）",
+    "explicitKeyCharset": "白名单外字符拒；长度 128 通过、129 拒（K-15）",
+    "derivedDigestShape": "恒 64 位小写十六进制（K-16），对应列宽余量前提"
+  }
+}

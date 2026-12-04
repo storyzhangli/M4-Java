@@ -121,6 +121,26 @@ public record ToolRiskMetadata(String toolName,
                     + "越权 DENY 4030；数据源不可达 BACKEND_FAIL+5030（D15，禁进矩阵）");
 
     /**
+     * T6 实例（D51 新增）：riskLevel=R2（同 T3/T4/T5 族），sideEffect=<b>DRAFT_ONLY</b>——
+     * 本值是本项目扩展字段的<b>新取值</b>（非 ToolOutcome，不触封闭枚举），
+     * 语义=「仅写 one_ticket_draft 草稿表，零正式工单、零派单」，即 H23 的元数据表达。
+     * deadlineMs=<b>5000</b>（H29 恒等条件：等于 max(T1,T2)，禁更高，否则链级 29000 破裂）。
+     * allowedFields 显式白名单，{@code draftKey} 与 {@code userId} <b>禁入出参</b>——
+     * 键值本身是幂等锚，回给模型等于让模型下一轮自报锚值，去重主体就此失守。
+     */
+    public static final ToolRiskMetadata T6_TICKET_DRAFT = new ToolRiskMetadata(
+            ToolNames.CREATE_TICKET_DRAFT,
+            "R2",
+            "DRAFT_ONLY",
+            "AVAILABLE",
+            "ticket_draft_table",
+            5000L,
+            List.of("draftId", "draftStatus", "faultCode", "windowBucket", "deviceModel",
+                    "symptomSummary", "ticketCategory", "keySource", "idempotentHit", "origin"),
+            "去重主体 userId 取服务端 AuthContext，模型入参无此位（缺失即 DENIED 4030）；"
+                    + "全链禁触正式建单端口（H23 物理分离），正式建单口实现类数恒 1");
+
+    /**
      * 未注册/未实装工具名的审计元数据（§3.3/CC-1：元数据记 UNKNOWN，
      * <b>禁再默认取 T1 面</b>——D46 FIX-2 只修了名字忠实，本轮补元数据忠实）。
      */
@@ -154,6 +174,9 @@ public record ToolRiskMetadata(String toolName,
         }
         if (T5_SPARE_STOCK.toolName().equals(toolName)) {
             return T5_SPARE_STOCK;
+        }
+        if (T6_TICKET_DRAFT.toolName().equals(toolName)) {
+            return T6_TICKET_DRAFT;
         }
         return UNKNOWN_METADATA;
     }

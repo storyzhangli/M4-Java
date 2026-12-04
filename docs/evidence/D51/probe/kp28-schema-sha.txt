@@ -1,0 +1,47 @@
+KP28 — 5 件冻结 Schema 现算 SHA256 与注释锚比对（D50 KP16 同型）
+生成时刻 2026-12-04 11:47:49；HEAD 53c3036；本代未改任何前代 Schema 件
+命令：Get-FileHash -Algorithm SHA256（PowerShell 7）与 java.security.MessageDigest 双通道，禁手抄注释值
+命令原文：
+  foreach ($f in Get-ChildItem 'D51\D51_WODAIK\src\main\resources\tools' -Filter *.json) {
+      (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+  }
+
+一、现算值（六件，含本代新增 T6）
+
+T1 get_device_status          1020 B  06D3024FE1B6CE43233E6F770BD5DA31FA5E9FF86CCE4EE4A80F53D7C1004E28
+T2 search_fault_manual        1403 B  FD51CB5A84AFCE85F4734D822F74E300032974BEBAD567ACAC40D1C086246C27
+T3 query_maintenance_ticket   1186 B  82EAC28FBB2243656ECF4AACF869B8BBA9CFCAE42CDB8D5E28BE3B65D7D9E8FF
+T4 query_spare_part           1017 B  AB7AE9F37C497CC1C9B6E29CEB6375BE282C0458E1B74B493A1E7966F4364EA2
+T5 query_spare_stock          1306 B  65CFC068229BB095AB915809BAF92FA5146845BE6D4ADCAEFC83CC7CC08F7826
+T6 create_ticket_draft        1391 B  9F79B436A04DCD526C83A9643A6821DF72F502C4336740B6F18EE7326A0892E8  （本代新件）
+
+二、与注释锚的逐件比对
+
+T1  注释锚 无（ToolDefinitionFactory.java:29 只指协议件）                 -> NO_ANCHOR
+T2  注释锚 无（ToolDefinitionFactory.java:54 只指协议件）                 -> NO_ANCHOR
+T3  注释锚 82EAC28F（ToolDefinitionFactory.java:80）实测 82eac28f…        -> MATCH
+T4  注释锚 AB7AE9F3 / 1017 B（ToolDefinitionFactory.java:107）            -> MATCH
+T5  注释锚 FF26FBF2 / 1306 B（ToolDefinitionFactory.java:138，D50 期值）  -> MISMATCH  见下
+    该注释原记 D78D384D / 1310 B（D49 件哈希），代际迁移时又改为 D50 件值 FF26FBF2，两值对本件均不成立
+T6  新件无锚                                                              -> NO_ANCHOR_NEW_TOOL
+
+三、D45 冻结副本旁证（docs/evidence/D45/r01/schemas/，实测仅 4 件）
+
+get_device_status            1020 B  06D3024F…  与 D51 恒等  IDENTICAL
+search_fault_manual          1403 B  FD51CB5A…  与 D51 恒等  IDENTICAL
+query_maintenance_ticket     1186 B  82EAC28F…  与 D51 恒等  IDENTICAL
+query_spare_part             1017 B  AB7AE9F3…  与 D51 恒等  IDENTICAL
+query_spare_stock            —— 不在 D45 四件套内（系 D49 新增），逐字节旁证不适用，非缺陷
+
+四、判读
+
+1. 四件（T1/T2/T3/T4）三方 SHA 恒等（D45 冻结副本 = D50 = D51），冻结面在 SHA 层亦成立。
+2. T5 是唯一 SHA 层漂移件：骨架提交把 $id 内 zl.d50 等长改写为 zl.d51，
+   27 行中仅 L3 一行不同、净 0 B，SHA 却全变（FF26FBF2 -> 65CFC068）。
+   => 「五件字节恒等所以冻结面未漂移」只在字节层成立，SHA 层已被击穿（偏差 D47）。
+   逐行比对留痕：r01/t5-schema-drift.md
+3. 机器锁不靠本件文字，靠 D51ContractTest#schemaShasIdentical 的双断言：
+   先钉本代实测 65cfc068，再把件内 zl.d51 反向还原为 zl.d50 后重算，必须恰等于 D50 基准 ff26fbf2。
+   该还原方法另断言 token 命中数 > 0，否则「还原」前提不成立、断言退化为恒真。
+4. 任务书 §4 KP28 的「T5 已知 MISMATCH」在本代复现并结案：走 D50 P-1 三选项中的「本代改锚 + 留痕」，
+   未回灌 D49/D50 字节（回灌会把旧代际 $id 留在 D51 模块内，属更严重的失真）。

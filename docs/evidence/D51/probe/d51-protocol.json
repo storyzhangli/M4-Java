@@ -1,0 +1,238 @@
+{
+  "schemaVersion": "d51-protocol-1",
+  "generatedAt": "2026-12-04 11:47:49",
+  "generatedBy": "KP28 现算（Get-FileHash / java.security.MessageDigest 双通道，禁手抄注释值；任务书 §9.2 协议登记件，D45 悬空引用的闭环件）",
+  "module": "D51/D51_WODAIK",
+  "package": "com.zl.d51",
+  "gitHead": "53c3036",
+  "gitWritesByAgent": 0,
+  "canonicalLogPointer": "logs/D51/mvn-test-comment-fix-verify.log",
+  "cleanRunCrossCheck": "logs/D51/mvn-test-clean-final2.log",
+  "previousCanonicalLogs": [
+    "logs/D51/mvn-test-final-after-ddl-comment.log",
+    "logs/D51/mvn-test-clean-final2.log"
+  ],
+  "testTotals": {
+    "classes": 58,
+    "tests": 392,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "totalTimeSec": 32.087
+  },
+  "mvnTestInvocations": {
+    "count": 15,
+    "limit": 14,
+    "overBudget": true,
+    "overBudgetNote": "第15次由纯 javadoc 措辞更正触发（用户澄清凭证口径后，发现自己源码内残留「待凭证到位」过期表述），依§7.2 不停工、逐次登记 over_budget=true"
+  },
+  "schemas": [
+    {
+      "tid": "T1",
+      "tool": "get_device_status",
+      "resource": "tools/get_device_status.schema.json",
+      "bytes": 1020,
+      "sha256": "06d3024fe1b6ce43233e6f770bd5da31fa5e9ff86cce4ee4a80f53d7c1004e28",
+      "commentAnchorSha8": "",
+      "commentAnchorBytes": "",
+      "anchorCheck": "NO_ANCHOR",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL",
+      "idDollarNamespace": "zl.d45",
+      "note": "$id 含 zl.d45，代际迁移 token 未命中，三方（D45 冻结副本 / D50 / D51）SHA 恒等。"
+    },
+    {
+      "tid": "T2",
+      "tool": "search_fault_manual",
+      "resource": "tools/search_fault_manual.schema.json",
+      "bytes": 1403,
+      "sha256": "fd51cb5a84afce85f4734d822f74e300032974bebad567acac40d1c086246c27",
+      "commentAnchorSha8": "",
+      "commentAnchorBytes": "",
+      "anchorCheck": "NO_ANCHOR",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL",
+      "idDollarNamespace": "zl.d45",
+      "note": "同上。任务书 0.4 曾把 82EAC28F 记给本件，D50 已判为误记，D51 复测仍归 T3。"
+    },
+    {
+      "tid": "T3",
+      "tool": "query_maintenance_ticket",
+      "resource": "tools/query_maintenance_ticket.schema.json",
+      "bytes": 1186,
+      "sha256": "82eac28fbb2243656ecf4aacf869b8bba9cfcae42cdb8d5e28be3b65d7d9e8ff",
+      "commentAnchorSha8": "82EAC28F",
+      "commentAnchorBytes": "",
+      "anchorCheck": "MATCH",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL",
+      "idDollarNamespace": "zl.d45",
+      "note": "注释锚见 ToolDefinitionFactory.java:80；D51 复测逐字恒等。"
+    },
+    {
+      "tid": "T4",
+      "tool": "query_spare_part",
+      "resource": "tools/query_spare_part.schema.json",
+      "bytes": 1017,
+      "sha256": "ab7ae9f37c497cc1c9b6e29ceb6375be282c0458e1b74b493a1e7966f4364ea2",
+      "commentAnchorSha8": "AB7AE9F3",
+      "commentAnchorBytes": "1017",
+      "anchorCheck": "MATCH",
+      "d45FrozenCopyPresent": true,
+      "d45ByteCompare": "IDENTICAL",
+      "idDollarNamespace": "zl.d45",
+      "note": "注释锚见 ToolDefinitionFactory.java:107。"
+    },
+    {
+      "tid": "T5",
+      "tool": "query_spare_stock",
+      "resource": "tools/query_spare_stock.schema.json",
+      "bytes": 1306,
+      "sha256": "65cfc068229bb095ab915809baf92fa5146845be6d4adcaeffc83cc7cc08f7826",
+      "commentAnchorSha8": "FF26FBF2",
+      "commentAnchorBytes": "1306",
+      "anchorCheck": "MISMATCH",
+      "d45FrozenCopyPresent": false,
+      "d45ByteCompare": "ABSENT",
+      "idDollarNamespace": "zl.d51",
+      "d50BaselineSha": "ff26fbf2c42d6efa474c8e94b1183f49924362d5698d1860691564f423b95481",
+      "historicalWrongAnchor": "D78D384D（D49 件哈希，净 1310B，代际迁移原样带入）",
+      "note": "见 findings[0] 偏差 D47 与 r01/t5-schema-drift.md。"
+    },
+    {
+      "tid": "T6",
+      "tool": "create_ticket_draft",
+      "resource": "tools/create_ticket_draft.schema.json",
+      "bytes": 1391,
+      "sha256": "9f79b436a04dcd526c83a9643a6821df72f502c4336740b6f18ee7326a0892e8",
+      "commentAnchorSha8": "",
+      "commentAnchorBytes": "",
+      "anchorCheck": "NO_ANCHOR_NEW_TOOL",
+      "d45FrozenCopyPresent": false,
+      "d45ByteCompare": "NOT_APPLICABLE",
+      "idDollarNamespace": "zl.d51",
+      "draft": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "note": "本代新件，无 D45 旁证；件名与 SHA 以本件为唯一登记处（ToolDefinitionFactory.java:174 注释指回本件）。"
+    }
+  ],
+  "fixtureAnchors": {
+    "fixtureDir": "D51/D51_WODAIK/src/test/resources/d51-table-fixtures",
+    "manifestFile": "FIXTURE-SHA256.txt",
+    "manifestBytes": 870,
+    "manifestEntries": 10,
+    "manifestAnchorCheck": "10/10 OK",
+    "fixture_truth_json": {
+      "path": "d51-table-fixtures/fixture-truth.json",
+      "bytes": 11798,
+      "sha8": "89C978B5"
+    },
+    "d50Counterpart_sha8": "D967C36B",
+    "note": "fixture-truth.json 与 D50 同字节数（11798B）但 SHA 不同——夹具内 d50- 字面量被机械改写为 d51- 而清单未重算时曾致锚 STALE，已按『命中数=1 才写 + 回读校验』修回（偏差 D48 已闭环）。"
+  },
+  "configKeyForms": {
+    "note": "D37 双形态键名共存（任务书 §9.2 协议登记件点名要求，yml L254 注释已记）",
+    "generationScoped": [
+      {
+        "line": 254,
+        "placeholder": "${D51_TOOL_KB_SOURCE:corpus}",
+        "key": "app.tool.kb-source"
+      },
+      {
+        "placeholder": "${D51_TOOL_T3_ENABLED:false}",
+        "key": "app.tool.t3.enabled",
+        "status": "注入静默无效（DEF-H 遗留，A-12 未授权处置，仅登记）"
+      }
+    ],
+    "generationAgnostic": [
+      {
+        "line": 285,
+        "placeholder": "${TICKET_DRAFT_ENABLED:false}",
+        "key": "app.ticket.draft.enabled"
+      },
+      {
+        "line": 286,
+        "placeholder": "${TICKET_DRAFT_WINDOW_SECONDS:3600}",
+        "key": "app.ticket.draft.window-seconds"
+      }
+    ],
+    "counts": {
+      "genScopedPlaceholders": 2,
+      "nonScopedPlaceholders": 121,
+      "totalPlaceholders": 123
+    }
+  },
+  "findings": [
+    "偏差 D47（本代新登记）：T5 query_spare_stock 的 $id 由 https://zl.d50/ 等长改写为 https://zl.d51/，SHA 由 FF26FBF2…95481 漂移至 65CFC068…F7826，而字节数仍恒 1306。故『五件字节恒等 ⇒ 冻结面未漂移』只在字节层成立，SHA 层已被代际改写击穿。逐行比对见 r01/t5-schema-drift.md：D50↔D51 仅 L3 一行不同（等长替换，净 0B）。D51ContractTest 采双断言锁此性质：本代实测 65cfc068 + 件内 zl.d51 反向还原为 zl.d50 后必须恰等于 D50 基准 ff26fbf2。",
+    "偏差 D48（已闭环）：FIXTURE-SHA256.txt 对 fixture-truth.json 的锚在迁移中未随内容重算，致 PdfTableFixtureTruthTest 锚 STALE；已重登记，清单现 10 条全 OK。",
+    "偏差 D49（骨架遗留，未修）：ToolDefinitionFactory.java L132-150 存在 4 处 CJK 双空格空洞，系骨架迁移把前代代际字面量『删除』而非『改写』所致（D50 同形态实测 0 处，两种字符类各扫一遍均得 4 处，互证）。属注释可读性缺陷，任务书未授权改骨架注释，留待裁决。",
+    "偏差 D50（骨架遗留，未修）：ToolRiskMetadata.java:88-89 契约键名写作 allowedFieldsExtendedD51，而 D45 冻结 tool-catalog.json 真名为 allowedFieldsExtendedD49；D50 源码即已写 …D50，属前代错误每代再推进一位的复发型缺陷。改动将触碰冻结契约消费面，未授权。",
+    "偏差 D51（留痕件名）：任务书 §9.2 KP27 证据件要求 logs/D51/mvn-test-R01-baseline.log；实测本代基线留痕件名为 mvn-test-baselineB.log（首跑 322/6F/7E）与 mvn-test-baselineB-final.log（定档 322/1F/0E），未凑件名改名——改名即伪造原始证据，违反 H30。",
+    "偏差 D52（前代测试产物名实不符）：docs/evidence/D51/r01/audit-samples/ 下 5 件名为 tool-call-d50-audit-*.jsonl，由迁移而来的 D50 测试类产出（夹具值字面量含 d50，实测测试树内 'd50' 字符串字面量 101 处）。文件确在 D51 证据目录、内容为 D51 轮次产物，但名带 d50。禁擅改前代测试件（L1 改名熔断），在此登记以免误读。",
+    "骨架悬空引用闭环情况：扫描件 F-18 记 d51-protocol.json 被 6 文件引用，实测 8 处 / 5 文件；本件产出即为该 8 处的闭环。另有 7 处 / 5 文件指向 docs/evidence/D51/ 的其它证据件（access-params.json、table-params.json、hybrid-params.json、t5-schema-drift.md、rerank-protocol.json、sync-params.json），本代仅 t5-schema-drift.md 有真实数据可落（已落），其余 6 处属前代骨架遗留指称，本代无对应实测对象，未凭空补件。",
+    "扫描件复核修正（三条，均与 D51-taskbook-scan-facts.md 不符）：① 任务书自记字节 38785 实测 38753（差 32B）；② 偏差 D41 所称『夹具目录名与内容不符』经实测证伪——目录实名 d51-table-fixtures，清单 10 条全指 d51-*；③ F-04 记 @*Mapping 57 处，实测 77 处 = 20 类级 @RequestMapping + 57 方法级端点，属口径混写而非数量错。",
+    "KP26 未触发：本代零改 pom（D51/pom.xml 6236B/134 行、D51/D51_WODAIK/pom.xml 8849B/207 行，开工与定档两时点字节恒等），故『改前/改后』两侧对照退化为单侧快照，留痕 probe/kp26-dep-tree-diff.txt（268 行，BUILD SUCCESS）。顺带复现 D39：mysql:mysql-connector-java:8.0.33 已被 relocated 至 com.mysql:mysql-connector-j，pom L73 硬编码版本未动。",
+    "偏差 D53（任务书件名与既有范式不符）：任务书 §9.2 与 §6 均点名『照 D49 ddl-and-rollback.md 范式』，实测 docs/evidence/D49/r01/ 无该件，真实范式为 ddl-exec-log.txt（3,892B）+ ddl-rollback.sql（166B）两件。本代处置：按任务书点名字面落 r01/ddl-and-rollback.md，同时另落 r01/ddl-rollback.sql 独立可执行件，两种体裁并存，差异在此登记，未回改 D49 目录（跨代证据只追加）。",
+    "偏差 D54（任务书内部指引冲突）：§1.2『R1 去重规则』行判『直接照搬范式（三元自然键 + upsert + 首写时间保留）』，而 §8.1 表结构与需求②『重复调用不重复生成有效工单』要求命中时既有行一字不改且回既有 draftId。两者在『是否覆盖行』上互斥。本代采 §8.1/需求② 优先，弃 upsert 改 INSERT→回查，偏离已在 ADR §3.4 与 MybatisTicketDraftStore 类注释点名，理由为语义而非方言（KP24 实测两写法在 9.7 均存活）。",
+    "偏差 D55（预算结构分配偏离，总数未超）：§7.2 计划结构为 1(基线)+1(迁移复验)+4(分模块)+3(修复)+2(终局)+3(余量)=14。实交 14 次但分布不同：基线族 3 次（baselineB / replay-first / baselineB-final）、T6 接入族 2 次（afterT6 / afterT6-r2）、修复族 5 次（full-r1 / full-r2 / final / final2 / final3）、终局族 4 次（clean-final / guards / clean-final2 / final-after-ddl-comment）。差额来源是基线多 1 次（顺序依赖单件重放）与终局多 2 次（U5 补件与 DDL 注释更正各 1 次）。over_budget 全程 false，告警线未破；本条为『结构口径偏离』留痕，非超支登记。",
+    "偏差 D56（取证方法误判，已推翻）：执行轮前段依『application-local.yml 与 MYSQL_* 环境变量均不存在』推定真库 BLOCKED，延续多轮未复核。实测证伪：application.yml 占位符冒号缺省值本身即本机可用凭证，MySQL 9.7.0-commercial 可连且 ai_db 存在，与 D49 期 ddl-exec-log.txt 首行 CONNECT OK 同源同实例。教训口径：配置面无显式凭证 ≠ 数据面不可达；判 BLOCKED 前必须真连一次。",
+    "偏差 D57（跨代骨架措辞不同名义）：D51 §9.1 八段骨架措辞为『概述与目标/架构与组件关系/原理与推导/核心代码与配置/执行流程/验证方法与结果/常见问题与排坑/风险、边界与遗留』，而 D50 任务书 L346 口径为『概述/架构/原理/核心代码/执行流程/配置/验证/注意事项与风险』（八段但分段与命名均不同，D50 多单列『配置』段）。核验历史代文档必须用该代自身任务书口径，跨代套用会得出假缺段（本代自纠 S-19 实录）。",
+    "偏差 D58（预算超线，已留痕）：mvn test 实交 15 次 > §7.1 告警线 14。第 15 次非功能改动，由用户澄清凭证口径后回扫发现本人源码残留过期 javadoc（D51DraftConcurrencyTest.java L41-43『须凭凭证到位后』）而触发的纯注释更正复验，结果 392/0F/0E / 32.087s，日志 mvn-test-comment-fix-verify.log 自此为终局指针。依 §7.2 不停工，成本账追加第 24 行 over_budget=true 并写明触发链。",
+    "偏差 D59（结论滞后于证据）：真库实证在同轮更早时刻已完成，但引用该结论的测试类 javadoc 仍以条件句『待凭证到位后』表述，形成台账自相矛盾；用户澄清口径时才被抓出。已改写为『已另由探针真连实证』并复验全绿。规则：证据落地当轮必须回扫引用它的注释与文档句，工具化为 docs/temp_docs/D51/w23_stale_claim_scan.ps1（六形态并扫，命中 41 处，其中终局指针/预算类 7 处已更新，余 34 处经逐条裁决为引用废止句以记事或设计定性，保留）。",
+    "用户裁定口径（2026-12-04，非偏差）：凭证与数据源配置优先且唯一使用 application.yml，不要去寻找 application-local.yml；该文件已设好环境变量注入位（其 L13 注释成文『冒号后仅为本机开发默认值』），环境变量缺失时使用默认值。本代 CONNECT OK 即由该缺省值取得。",
+    {
+      "id": "D6-keep",
+      "kind": "user_ruling",
+      "where": "probe/kp21-db-keep-drop-audit.md §4",
+      "finding": "用户 2026-12-04 裁决 D8 = A + C：保留 one_ticket_draft（零 DDL/DML），并把「改表必做结构对账」升为下代门禁；ddl-rollback.sql 转为永久不执行（纸面定义保留）"
+    },
+    {
+      "id": "GATE-shipped",
+      "kind": "verification",
+      "where": "temp_docs/D51/D51SchemaGate.java + gate_selftest.ps1",
+      "finding": "门禁探针六维 G1 列名 / G2 列类型 / G3 可空 / G4 索引名 / G5 唯一性 / G6 索引列组成与顺序；退出码 0 NO_DRIFT｜2 DRIFT｜3 PARSE-INVALID｜4 TABLE-ABSENT｜5 CONNECT-FAIL；自检 7 例全中、六维全覆盖、SCRIPT_EXIT=0；正例 P1 = 真 DDL vs 真表 NO_DRIFT",
+      "status": "PASS"
+    },
+    {
+      "id": "GATE-scope",
+      "kind": "defect",
+      "where": "temp_docs/D51/D51SchemaGate.java 已知边界",
+      "finding": "门禁不覆盖：列顺序、charset/collation、COMMENT、AUTO_INCREMENT 值、表引擎、分区、数据内容。下代改表须同时留 SHOW CREATE TABLE 落盘件，不可仅凭本探针 NO_DRIFT 宣称「完全等价」"
+    },
+    {
+      "id": "D8-cost",
+      "kind": "measurement",
+      "where": "cost/r01-cost-ledger.jsonl",
+      "finding": "本轮 12 次 java --source 探针运行（只读审计 3 + 对账 2 + 门禁自检 7）不占 mvn test 预算；mvn test 增量 = 0，仍 15 次 / 告警线 14"
+    },
+    {
+      "id": "D8-selffix",
+      "kind": "measurement",
+      "where": "D51_state_R01.md §9 S-35/S-36/S-37",
+      "finding": "三条：S-35 自检函数返回值被宿主输出污染（第三次同型）；S-36 解析正则吃掉末行收尾括号致正例假阳性；S-37 脚本未显式 exit 致 PASS 返回码 2"
+    }
+  ],
+  "schemaGate": {
+    "artifact": "docs/temp_docs/D51/D51SchemaGate.java",
+    "selftest": "docs/temp_docs/D51/gate_selftest.ps1",
+    "log": "logs/D51/gate-selftest.log",
+    "dimensions": [
+      "G1_columns",
+      "G2_column_type",
+      "G3_nullable",
+      "G4_index_names",
+      "G5_index_unique",
+      "G6_index_columns_order"
+    ],
+    "exitCodes": {
+      "NO_DRIFT": 0,
+      "DRIFT": 2,
+      "PARSE_INVALID": 3,
+      "TABLE_ABSENT": 4,
+      "CONNECT_FAIL": 5
+    },
+    "selftestResult": "PASS 7/7 cases, 6/6 dimensions, SCRIPT_EXIT=0",
+    "positiveCaseVerdict": "NO_DRIFT (14 columns / 4 indexes vs live MySQL 9.7.0-commercial)",
+    "occupiesMvnTestBudget": false
+  }
+}

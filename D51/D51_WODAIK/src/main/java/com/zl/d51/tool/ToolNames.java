@@ -4,7 +4,8 @@ package com.zl.d51.tool;
  * 工具名常量（D45 tool-catalog 冻结名，禁字面量散落）。
  *
  * <p>在册执行面：T1（D46 实装）、T2（D47 R01 实装）、T3（D48 实装）、
- * T4（D49 实装——手册摘录检索身份）、T5（D49 实装——备件库存只读，授权②建模）。</p>
+ * T4（D49 实装——手册摘录检索身份）、T5（D49 实装——备件库存只读，授权②建模）、
+ * T6（D51 实装——工单草稿与幂等键；全仓唯一业务写面，作用域限 {@code one_ticket_draft}）。</p>
  *
  * <p><b>D1 纠偏留痕</b>：本文件旧注释把 D45 C-6 契约「库存/价格语义永久不入
  * {@code query_spare_part} 出参」<b>放大</b>成「T4 执行体禁止出现（T4-COND-6）」，
@@ -36,6 +37,13 @@ public final class ToolNames {
      * 四态可用量+数量/单位/库存时刻+新鲜度，{@code STALE} 属成功态（§8.3）。
      */
     public static final String QUERY_SPARE_STOCK = "query_spare_stock";
+
+    /**
+     * T6 工单草稿创建（D51 R1 新增，见 {@code TicketDraftTool}）。
+     * 身份=草稿面：只产 PENDING_APPROVAL 草稿（H26），禁触正式建单口（H23）；
+     * 重复调用由幂等键去重并回既有 draftId（H24/H27/H28），不重复生成有效工单。
+     */
+    public static final String CREATE_TICKET_DRAFT = "create_ticket_draft";
 
     private ToolNames() {
     }

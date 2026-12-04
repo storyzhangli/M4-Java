@@ -1,0 +1,25 @@
+{"action":"mvn_test","round":"R01","count":1,"limit":14,"over_budget":false,"note":"mvn-test-baselineB.log 迁移v1首跑 322/6F/7E，红项逐条归因见 probe/kp27-baseline-freeze.md"}
+{"action":"mvn_test","round":"R01","count":2,"limit":14,"over_budget":false,"note":"mvn-replay-first.log 单件重放 D51T4T5MatrixReplayTest 1/0/0，产 permission-matrix-t4t5-replay.csv 消顺序依赖"}
+{"action":"mvn_test","round":"R01","count":3,"limit":14,"over_budget":false,"note":"mvn-test-baselineB-final.log 基线B定档 322/1F/0E（1红为T5锚，骨架级，留待T6轮闭环），10:55:02 先于任何改造"}
+{"action":"mvn_test","round":"R01","count":4,"limit":14,"over_budget":false,"note":"mvn-test-afterT6.log T6接入后首跑 322/5F，均为5→6计数联动与锚值类，属§8.5预告必改项"}
+{"action":"mvn_test","round":"R01","count":5,"limit":14,"over_budget":false,"note":"mvn-test-afterT6-r2.log 322/1F，仅剩T5 SHA锚，随后以双断言闭环（偏差D47）"}
+{"action":"mvn_test","round":"R01","count":6,"limit":14,"over_budget":false,"note":"mvn-test-full-r1.log 390/2F：K-15测试侧算术错（前缀8字符故总长126非128）+ H31守卫命中我在Mapper/PO注释裸写H1/H12"}
+{"action":"mvn_test","round":"R01","count":7,"limit":14,"over_budget":false,"note":"mvn-test-full-r2.log 390/0F/0E 首绿；改源码措辞而非放宽守卫"}
+{"action":"mvn_test","round":"R01","count":8,"limit":14,"over_budget":false,"note":"mvn-test-final.log 390/0F/0E 复确认"}
+{"action":"mvn_test","round":"R01","count":9,"limit":14,"over_budget":false,"note":"mvn-test-final2.log 390/1F：noAwaitilityInCurrentGenConcurrencyTest，根因是我在并发测试javadoc写禁词原词（DEF-K族陷阱）"}
+{"action":"mvn_test","round":"R01","count":10,"limit":14,"over_budget":false,"note":"mvn-test-final3.log 390/0F/0E"}
+{"action":"mvn_test","round":"R01","count":11,"limit":14,"over_budget":false,"note":"mvn-test-clean-final.log clean 390/0F/0E，排除stale class；与mvn汇总恒等"}
+{"action":"mvn_test","round":"R01","count":12,"limit":14,"over_budget":false,"note":"mvn-test-guards.log 392/0F/0E，U5补G-11/G-12后由390增至392"}
+{"action":"mvn_test","round":"R01","count":13,"limit":14,"over_budget":false,"note":"mvn-test-clean-final2.log clean 392/0F/0E 定档；58类，本代新5类=10+12+13+18+17=70件"}
+{"action":"mvn_test","round":"R01","count":14,"limit":14,"over_budget":false,"note":"mvn-test-final-after-ddl-comment.log 终局：DDL头注释BLOCKED更正为EXECUTED后复验 392/0F/0E BUILD SUCCESS 20.877s，预算恰用满未超"}
+{"action":"mvn_non_test_build","round":"R01","count":1,"limit":null,"over_budget":false,"note":"mvn-compile-01.log 11:09:40 compile，T6改造首个构建动作，用于证明基线B先于改造"}
+{"action":"mvn_non_test_build","round":"R01","count":2,"limit":null,"over_budget":false,"note":"compile 第二次（IdempotencyKeyFactory 改名后）"}
+{"action":"mvn_non_test_build","round":"R01","count":3,"limit":null,"over_budget":false,"note":"mvn-testcompile-01.log test-compile，迁包改名后先编译校验"}
+{"action":"mvn_non_test_build","round":"R01","count":4,"limit":null,"over_budget":false,"note":"mvn-testcompile-02.log 4,154B test-compile，U2/U3迁包后"}
+{"action":"mvn_non_test_build","round":"R01","count":5,"limit":null,"over_budget":false,"note":"dependency:tree，KP26留痕 probe/kp26-dep-tree-diff.txt 268行/19,330B；本代零改pom故改前改后对照退化为单侧快照"}
+{"action":"mvn_non_test_build","round":"R01","count":6,"limit":null,"over_budget":false,"note":"dependency:build-classpath → temp_docs/D51/d51-classpath.txt 27,927B，供四件探针共用（探针不占mvn test预算，依§7.3）"}
+{"action":"probe_run","round":"R01","count":4,"limit":null,"over_budget":false,"note":"java --source 21 探针四件：D51ConcurrencyProbe（2轮）/D51ChainWallProbe（2轮）/D51PropertyResolveProbe（2轮）/D51DbProbe（1轮），日志 logs/D51/*-probe-*.log；首轮缺Jackson依赖致 chain-wall-01 与 property-resolve-01 失败，补 build-classpath 后 -02 轮成功"}
+{"action":"db_write","round":"R01","count":3,"limit":null,"over_budget":false,"note":"A-10授权范围内：DDL执行2次（run#1 60ms/run#2 5ms）+ 探针DML（35行写入）+ 清场DELETE 35行；表结构保留、表内0行；未触碰库内其它表"}
+{"action":"git_write","round":"R01","count":0,"limit":0,"over_budget":false,"note":"零git写（A-14未授权）：无commit无push；HEAD仍53c3036；交付件全部未入库，仅本地路径留存（.gitignore L24 *.log / L40 /docs/temp_docs/ / L41 /logs/*）"}
+{"action":"mvn_test","round":"R01","count":15,"limit":14,"over_budget":true,"note":"超告警线1次（不停工，依§7.2逐次登记）。触发原因：用户澄清凭证口径后，发现自己源码 D51DraftConcurrencyTest.java:41-43 仍写「真库拦截须凭凭证到位后的留痕」——该表述与已完成的真库实证矛盾，会误导下代以为 DoD-3 未经真库证明。纯 javadoc 措辞变更（零逻辑/零断言改动），但按「改后必验」纪律跑全量：392/0F/0E BUILD SUCCESS 32.087s，日志 mvn-test-comment-fix-verify.log，自此为终局指针件"}
+{"seq":25,"ts":"2026-12-04T21:40:00+08:00","action":"probe_run","tool":"java --source 21","purpose":"schema gate selftest matrix (7 cases)","mvn_test_counted":false,"exit_code":0,"verdict":"GATE-SELFTEST=PASS / 6 dimensions covered / SCRIPT_EXIT=0","log":"logs/D51/gate-selftest.log","artifacts":["docs/temp_docs/D51/D51SchemaGate.java","docs/temp_docs/D51/gate_selftest.ps1","docs/temp_docs/D51/gate-negative-fixture3.sql"],"over_budget":false,"note":"D8 门禁轮：全程只读，零 DDL/DML；探针不占 mvn test 预算，本行 mvn_test_counted=false","round":"D8-gate","gate_dimensions":["G1","G2","G3","G4","G5","G6"]}

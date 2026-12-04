@@ -169,6 +169,28 @@ public final class ToolDefinitionFactory {
         return readRaw(T5_SCHEMA_RESOURCE);
     }
 
+    /**
+     * T6 Schema 的 classpath 资源路径（D51 净新增第 6 件，非 D45 冻结件，无逐字节旁证）。
+     * 件名与 SHA 登记于 {@code d51-protocol.json} schemaSha256；既有 5 件锚值不受影响。
+     */
+    public static final String T6_SCHEMA_RESOURCE = "tools/create_ticket_draft.schema.json";
+
+    /**
+     * T6 description（D51 新增工具，无 D45 catalog 条目可逐字引用，故本串即唯一真值源）。
+     * 措辞刻意写明「草稿」「不建正式工单」「重复调用不重复生成」三点，
+     * 使模型侧无法把本工具误读为建单动作（H23/H26 的模型可见面防线）。
+     */
+    public static final String T6_DESCRIPTION =
+            "创建维修工单草稿（待人工审批，不创建正式工单）；同一用户同一故障码在同一去重窗口内重复调用不会重复生成草稿。";
+
+
+
+    /** 读取 T6 classpath Schema 原文（UTF-8，逐字节）。 */
+    public static String rawT6Schema() {
+        return readRaw(T6_SCHEMA_RESOURCE);
+    }
+
+
     private static String readRaw(String resource) {
         try (InputStream in = new ClassPathResource(resource).getInputStream()) {
             return StreamUtils.copyToString(in, StandardCharsets.UTF_8);

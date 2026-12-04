@@ -1,0 +1,75 @@
+=== 0) 连接面 ===
+  url(database only) = jdbc:mysql://127.0.0.1:3306/ai_db?…
+  user = root  password 长度 = 6（值不落日志）
+  CONNECT = OK  catalog = ai_db
+  server version = 9.7.0-commercial
+
+=== 1) KP21 三级存在性：执行 DDL 前 ===
+    | TABLE_NAME | TABLE_ROWS |
+    | (0 行)
+  ① 表存在 = false
+  ② 表内数据 = NOT APPLICABLE（表不存在）；③ 可查询性 = NOT APPLICABLE
+
+=== 2) A-10 建表执行（幂等两次） ===
+  DDL 语句长度 = 1706 字符（头注释块不入执行）
+  DDL run#1 = OK  (60 ms)
+  DDL run#2 = OK  (5 ms)
+
+=== 3) information_schema 索引实证（DoD-4：uk_draft_key 存在性） ===
+    | INDEX_NAME | SEQ_IN_INDEX | COLUMN_NAME | NON_UNIQUE | INDEX_TYPE |
+    | idx_user_status_created | 1 | user_id | 1 | BTREE |
+    | idx_user_status_created | 2 | draft_status | 1 | BTREE |
+    | idx_user_status_created | 3 | created_at | 1 | BTREE |
+    | PRIMARY | 1 | id | 0 | BTREE |
+    | uk_draft_id | 1 | draft_id | 0 | BTREE |
+    | uk_draft_key | 1 | draft_key | 0 | BTREE |
+  uk_draft_key 唯一索引列数(NON_UNIQUE=0) = 1 -> 判定 = PASS
+  SHOW CREATE TABLE：
+    CREATE TABLE `one_ticket_draft` (
+      `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '自增主键，仅物理序，禁作业务标识',
+      `draft_id` varchar(64) NOT NULL COMMENT '草稿对外标识（TD- + UUID v4 无横线），由 uk_draft_id 保唯一',
+      `draft_key` varchar(128) NOT NULL COMMENT '幂等键：L2 派生取 SHA-256(userId|faultCodeNorm|windowBucket)，L1 显式取 requestKey 原样',
+      `user_id` varchar(64) NOT NULL COMMENT '去重主体，服务端 AuthContext 注入，模型入参无此位',
+      `session_id` varchar(64) DEFAULT NULL COMMENT '会话锚位，仅内容投影溯源，禁入幂等键（会话易失）',
+      `fault_code` varchar(128) NOT NULL COMMENT '归一后故障码（trim + toUpperCase，空值折叠 NA）',
+      `window_bucket` bigint NOT NULL COMMENT '去重窗口桶 = floorDiv(epochSecond, windowSeconds)',
+      `device_model` varchar(128) DEFAULT NULL COMMENT '设备型号，可空',
+      `symptom_summary` varchar(1000) DEFAULT NULL COMMENT '症状摘要，列宽 1000 但服务端校验位仍 500（禁静默截断）',
+      `ticket_category` varchar(32) DEFAULT NULL COMMENT '工单类别，封闭值取 TicketCategory，未列值归 UNKNOWN',
+      `draft_status` varchar(32) NOT NULL DEFAULT 'PENDING_APPROVAL' COMMENT '草稿状态：本代封闭单值（H26），禁出现 APPROVED / FORMAL 等值',
+      `key_source` varchar(16) NOT NULL COMMENT '键来源：DERIVED = L2 派生，EXPLICIT = L1 显式（审计分辨位）',
+      `created_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '首写时间，禁 ON UPDATE 覆盖',
+      `updated_at` datetime(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3) COMMENT '行变更时间（本代表面恒等首写）',
+      PRIMARY KEY (`id`),
+      UNIQUE KEY `uk_draft_key` (`draft_key`),
+      UNIQUE KEY `uk_draft_id` (`draft_id`),
+      KEY `idx_user_status_created` (`user_id`,`draft_status`,`created_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='D51 工单草稿（待审批）；幂等终裁表，非正式工单台账'
+
+=== 4) 真库并发：同 draft_key 32 路并发 INSERT ===
+  起跑同步就绪=true 收口=true 峰值在飞=32
+  成功插入=1  唯一键拒绝(23000)=31  其它异常=0
+    | rows_for_key | distinct_ids | created_min | created_max |
+    | 1 | 1 | 2026-12-04 11:54:46.441 | 2026-12-04 11:54:46.441 |
+  终态该键行数 = 1 -> 判定 = PASS（真库唯一约束终裁成立）
+
+  对照组：32 个互异 key 并发 -> 应 32 行
+  就绪=true 收口=true 成功=32 异常=0 库内异键行数=32 -> 判定 = PASS（异键不误吞）
+
+=== 5) KP24：MySQL 9.7 上 upsert 两种写法存活实测 ===
+  VALUES() 旧写法首次插入 = OK  affected=1
+  VALUES() 旧写法冲突再入 = OK  affected=2
+  AS new 别名写法冲突再入 = OK  affected=1
+  冲突再入是否覆盖 created_at（须不变，H28 前提）：
+    | draft_key | symptom_summary | created_at | updated_at | same_ts |
+    | PROBE-kp24-alias | second | 2026-12-04 11:54:46.608 | 2026-12-04 11:54:46.608 | 1 |
+    | PROBE-kp24-values | first | 2026-12-04 11:54:46.586 | 2026-12-04 11:54:46.600 | 0 |
+  SHOW WARNINGS（紧接上一条语句会话）：
+  注：VALUES() 在 9.7 是否被标记弃用，需以服务端告警/官方版本条目为准（见 kp24 件）。
+
+=== 6) 清场（仅删本探针自造行，表结构保留） ===
+  DELETE affected = 35
+    | remaining_probe_rows |
+    | 0 |
+    | total_rows_now |
+    | 0 |

@@ -5,6 +5,7 @@ import com.zl.d51.tool.FaultManualSearchTool;
 import com.zl.d51.tool.MaintenanceTicketTool;
 import com.zl.d51.tool.SparePartTool;
 import com.zl.d51.tool.SpareStockTool;
+import com.zl.d51.tool.TicketDraftTool;
 import com.zl.d51.tool.ToolDefinitionFactory;
 import com.zl.d51.tool.ToolNames;
 import com.zl.d51.tool.meta.ToolRiskMetadata;
@@ -54,6 +55,14 @@ public record ToolDescriptor(String name,
     public static final String T3_ENABLED_KEY = "app.tool.t3.enabled";
     public static final String T4_ENABLED_KEY = "app.tool.t4.enabled";
     public static final String T5_ENABLED_KEY = "app.tool.t5.enabled";
+    /**
+     * T6 开关键。命名走<b>无代际号</b>形态（app.ticket.draft.enabled）——
+     * 原因见偏差 D37：T3 键 {@code D51_TOOL_T3_ENABLED} 带代际号已致注入静默无效，
+     * 本代新键禁复制该错误形态；双形态共存登记于 {@code d51-protocol.json}。
+     */
+    public static final String T6_ENABLED_KEY = "app.ticket.draft.enabled";
+    /** T6 去重窗口秒键（<b>H25</b> 全仓唯一读取点，默认值只写在 application.yml）。 */
+    public static final String T6_WINDOW_SECONDS_KEY = "app.ticket.draft.window-seconds";
 
     /** T1：只读设备状态投影。 */
     public static final ToolDescriptor T1 = new ToolDescriptor(
@@ -100,12 +109,21 @@ public record ToolDescriptor(String name,
             T5_ENABLED_KEY,
             SpareStockTool.SpareStockArgs.class);
 
+    /** T6：工单草稿创建（D51 新增，唯一业务写面）。 */
+    public static final ToolDescriptor T6 = new ToolDescriptor(
+            ToolNames.CREATE_TICKET_DRAFT,
+            ToolDefinitionFactory.T6_SCHEMA_RESOURCE,
+            ToolDefinitionFactory.T6_DESCRIPTION,
+            ToolRiskMetadata.T6_TICKET_DRAFT,
+            T6_ENABLED_KEY,
+            TicketDraftTool.TicketDraftArgs.class);
+
     /** 按 {@link #name()} 索引的不可变登记表（构造期一次装配，禁运行期改写）。 */
     private static final Map<String, ToolDescriptor> BY_NAME;
 
     static {
         Map<String, ToolDescriptor> m = new LinkedHashMap<>();
-        for (ToolDescriptor d : java.util.List.of(T1, T2, T3, T4, T5)) {
+        for (ToolDescriptor d : java.util.List.of(T1, T2, T3, T4, T5, T6)) {
             ToolDescriptor prev = m.put(d.name(), d);
             if (prev != null) {
                 throw new IllegalStateException("描述符登记表工具名重复: " + d.name());
@@ -114,7 +132,7 @@ public record ToolDescriptor(String name,
         BY_NAME = java.util.Collections.unmodifiableMap(m);
     }
 
-    /** 全部在册描述符（保序 T1→T5）。 */
+    /** 全部在册描述符（保序 T1→T6）。 */
     public static Collection<ToolDescriptor> all() {
         return BY_NAME.values();
     }
