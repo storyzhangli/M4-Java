@@ -1,0 +1,16 @@
+{
+  "gate": "KP30",
+  "generator": "D52ApprovalConcurrencyTest",
+  "db": "true",
+  "events": [
+    "2026-12-05T11:27:56.369623300Z  connected url=jdbc:mysql://127.0.0.1:3306/ai_db?<参数省略> draft.rows.before=0",
+    "2026-12-05T11:27:56.490182900Z  CN-04 wins=1 final=APPROVED",
+    "2026-12-05T11:27:56.526901500Z  CN-01 affected=1 peak=16",
+    "2026-12-05T11:27:56.574951400Z  CN-06 secondRace affected=0",
+    "2026-12-05T11:27:56.616651200Z  CN-03 peak=32",
+    "2026-12-05T11:27:56.655236700Z  CN-08 audit rows before=0 after=3",
+    "2026-12-05T11:27:56.690408400Z  CN-02 affected=16 peak=16",
+    "2026-12-05T11:27:56.738830Z  CN-07 rows before=8 after=8",
+    "2026-12-05T11:27:56.750358100Z  cleanup deleted=8"
+  ]
+}

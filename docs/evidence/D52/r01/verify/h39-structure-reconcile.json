@@ -1,0 +1,60 @@
+{
+  "gate": "H39",
+  "gate_name": "改表必做结构对账",
+  "generation": "D52",
+  "measured_at": "2026-12-05T17:52:43+08:00",
+  "target_table": "one_ticket_draft",
+  "ddl_file": "D52/D52_MAAA/src/main/resources/db/schema-one-ticket-draft.sql",
+  "ddl_file_bytes": 4634,
+  "db": {
+    "source_of_truth": "application.yml L16-18（环境变量优先，缺失回落冒号后默认值；未寻找 application-local.yml）",
+    "url_host": "127.0.0.1:3306",
+    "catalog": "ai_db",
+    "server_version": "9.7.0-commercial",
+    "env_present": {"MYSQL_URL": "UNSET", "MYSQL_USER": "UNSET", "MYSQL_PASSWORD": "SET(6)"},
+    "probe": "只读（零 DDL / 零 DML）"
+  },
+  "column_reconcile": {
+    "ddl_columns": 14,
+    "db_columns": 14,
+    "ddl_only": [],
+    "db_only": [],
+    "ordered_name_set_equal": true,
+    "columns": ["id","draft_id","draft_key","user_id","session_id","fault_code","window_bucket","device_model","symptom_summary","ticket_category","draft_status","key_source","created_at","updated_at"]
+  },
+  "index_reconcile": {
+    "ddl_indexes": 4,
+    "db_indexes": 4,
+    "ddl_only": [],
+    "db_only": [],
+    "detail": {
+      "PRIMARY": {"ddl": "(id)", "db": "(id)"},
+      "uk_draft_id": {"ddl": "(draft_id) UNIQUE", "db": "(draft_id)", "non_unique": 0},
+      "uk_draft_key": {"ddl": "(draft_key) UNIQUE", "db": "(draft_key)", "non_unique": 0},
+      "idx_user_status_created": {"ddl": "(user_id,draft_status,created_at)", "db": "(user_id,draft_status,created_at)", "non_unique": 1}
+    }
+  },
+  "data_state": {"row_count_group_by_status": 0, "note": "草稿表 0 行，状态分布空"},
+  "verdict": "PASS",
+  "verdict_text": "结构零漂移（列 14/14 有序一致，索引 4/4 一致）",
+  "side_findings": [
+    {
+      "id": "H39-SF-1",
+      "item": "draft_status 列注释 = 「草稿状态：本代封闭单值（H26），禁出现 APPROVED / FORMAL 等值」；默认值 PENDING_APPROVAL",
+      "impact": "该注释是一条写在库面的契约声明。A-16 扩枚举（+APPROVED/+REJECTED）一旦落地，此注释即为虚假陈述。",
+      "requires": "若 A-16 获批，则注释须随代际以 ALTER TABLE ... MODIFY COLUMN 更新（属 L1 改表，需单独授权）"
+    },
+    {
+      "id": "H39-SF-2",
+      "item": "one_ticket_draft 无过期列（expir/overdue/ttl 命中 0）",
+      "impact": "需求②「过期草稿」不能在库面直接表达，只能由 created_at + app.ticket.approval.ttl-seconds 运行期计算",
+      "requires": "无需改表即可实现；本条为设计约束记录"
+    },
+    {
+      "id": "H39-SF-3",
+      "item": "one_ticket_approval_audit 在库内不存在（information_schema 命中 0）",
+      "impact": "A-17 建表未授权，审批审计无落库面",
+      "requires": "L1 授权项 A-17"
+    }
+  ]
+}

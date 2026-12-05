@@ -1,0 +1,71 @@
+== D52 DDL EXEC ==
+jdbc.url=jdbc:mysql://127.0.0.1:3306/ai_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+jdbc.user=root  (password masked, len=6)
+credential.source=application.yml 冒号后默认值（环境变量未设）
+ddl.file=schema-one-ticket-approval-audit.sql bytes=4813
+server=MySQL 9.7.0-commercial
+
+-- STEP 0 执行前存在性 --
+one_ticket_approval_audit.exists(before)=false
+
+-- STEP 1 首次执行 --
+affected.rows=0  elapsed.ms=91
+
+-- STEP 2 幂等二次执行（IF NOT EXISTS 须不报错、不重建）--
+second.execute=OK
+auto_increment.before=0 after=0  => 表未被重建（相同即证）=true
+
+-- STEP 3 information_schema 逐列实证 --
+  id              bigint unsigned      null=NO  def=null                 extra=auto_increment  comment=自增主键，仅物理序，禁作业务标识
+  audit_id        varchar(64)          null=NO  def=null                 extra=                comment=审批审计对外标识（AA- + UUID v4 无横线），由 uk_approval_audit_id 保唯一
+  draft_id        varchar(64)          null=NO  def=null                 extra=                comment=草稿业务锚（无外键，一致性由应用层 CAS 路径保证）
+  draft_key       varchar(128)         null=YES def=null                 extra=                comment=幂等键快照，便于与草稿表对照；列宽须与草稿表一致，禁收窄
+  action          varchar(16)          null=NO  def=null                 extra=                comment=审批动作，封闭值：APPROVE / REJECT
+  from_status     varchar(32)          null=NO  def=null                 extra=                comment=流转起始态（禁只记目标态，否则重复审批不可回溯）
+  to_status       varchar(32)          null=NO  def=null                 extra=                comment=流转目标态；被拒时记原态（未发生流转）
+  result          varchar(16)          null=NO  def=null                 extra=                comment=裁决结果：ALLOWED / DENIED，与 AdminAuditService 常量语义对齐；拒绝亦须留痕
+  reason_code     varchar(64)          null=YES def=null                 extra=                comment=封闭原因码（如 ADMIN_REQUIRED / ALREADY_DECIDED / DRAFT_EXPIRED），禁自由文本
+  actor_user_id   varchar(64)          null=NO  def=null                 extra=                comment=审批人，服务端 AuthContext 解析；未认证态记 ANONYMOUS
+  actor_role      varchar(16)          null=NO  def=null                 extra=                comment=服务端角色（AuthRole.fromStorage 结果），禁请求体供值
+  tenant_id       varchar(64)          null=YES def=null                 extra=                comment=租户（服务端解析），跨租户隔离锚
+  request_id      varchar(64)          null=YES def=null                 extra=                comment=链路标识，取 MDC 的 request id，与 AdminAuditService 同法
+  created_at      datetime(3)          null=NO  def=CURRENT_TIMESTAMP(3) extra=DEFAULT_GENERATED comment=留痕时刻，禁 ON UPDATE（审计行只追加）
+column.count=14
+column.order.matches.spec=true
+  spec=[id, audit_id, draft_id, draft_key, action, from_status, to_status, result, reason_code, actor_user_id, actor_role, tenant_id, request_id, created_at]
+  live=[id, audit_id, draft_id, draft_key, action, from_status, to_status, result, reason_code, actor_user_id, actor_role, tenant_id, request_id, created_at]
+
+-- STEP 4 索引实证 --
+  idx_actor_created        NON_UNIQUE=1 seq=1 col=actor_user_id
+  idx_actor_created        NON_UNIQUE=1 seq=2 col=created_at
+  idx_draft_action         NON_UNIQUE=1 seq=1 col=draft_id
+  idx_draft_action         NON_UNIQUE=1 seq=2 col=action
+  PRIMARY                  NON_UNIQUE=0 seq=1 col=id
+  uk_approval_audit_id     NON_UNIQUE=0 seq=1 col=audit_id
+
+-- STEP 5 表选项实证 --
+  ENGINE=InnoDB COLLATION=utf8mb4_0900_ai_ci COMMENT=D52 工单审批审计（权责凭证）；写入失败即回滚业务，非可观测性日志
+
+-- STEP 6 ON UPDATE 红线实证（created_at 禁自动更新）--
+  created_at.EXTRA=[DEFAULT_GENERATED]  containsOnUpdate=false
+
+-- STEP 7 写入冒烟（1 行 ALLOWED + 1 行 DENIED，随即清理）--
+  insert.allowed=OK insert.denied=OK
+  row: AA-smoke-allow result=ALLOWED reason=null to=APPROVED
+  row: AA-smoke-deny result=DENIED reason=ADMIN_REQUIRED to=PENDING_APPROVAL
+  smoke.rows=2 已清理，表终态行数=0（须 0，本代不在 DDL 轮留业务数据）
+
+-- STEP 8 draft_status 列注释同步（H41；元数据，零数据影响）--
+  before.type=varchar(32) null=NO default=PENDING_APPROVAL
+  before.comment=草稿状态：本代封闭单值（H26），禁出现 APPROVED / FORMAL 等值
+  alter=OK
+  after.type=varchar(32) null=NO default=PENDING_APPROVAL
+  after.comment=草稿状态：D52 起封闭三值 PENDING_APPROVAL/APPROVED/REJECTED；过期为读时派生态，禁入库；禁出现 FORMAL 等值
+  类型/可空/默认值三项未变=true
+
+-- STEP 9 终态行数与存在性 --
+one_ticket_approval_audit.exists(after)=true
+audit.row.count=0
+draft.row.count=0（本代未建草稿行，恒 0）
+
+== DDL EXEC DONE ==

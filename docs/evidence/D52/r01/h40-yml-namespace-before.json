@@ -1,0 +1,28 @@
+{
+  "label": "before-yml-edit",
+  "yml": "E:\\AI\\project\\AI-Learning-one\\M4-Java\\D52\\D52_MAAA\\src\\main\\resources\\application.yml",
+  "totalLeafKeys": 153,
+  "pgvectorKeyCount": 11,
+  "ticketKeyCount": 2,
+  "approvalKeyCount": 0,
+  "pgvectorKeys": [
+    "app.pgvector.database",
+    "app.pgvector.enabled",
+    "app.pgvector.host",
+    "app.pgvector.initialize-schema",
+    "app.pgvector.max-document-batch-size",
+    "app.pgvector.maximum-pool-size",
+    "app.pgvector.password",
+    "app.pgvector.port",
+    "app.pgvector.schema",
+    "app.pgvector.table",
+    "app.pgvector.username"
+  ],
+  "ticketKeys": [
+    "app.ticket.draft.enabled",
+    "app.ticket.draft.window-seconds"
+  ],
+  "parentLine_ticket": 1,
+  "parentLine_pgvector": 1,
+  "parentLineIntact": true
+}

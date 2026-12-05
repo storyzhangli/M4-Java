@@ -1,0 +1,24 @@
+{
+  "gate": "H39",
+  "scope": "D52 main 侧全部 @TableName 映射 vs ai_db information_schema 实况",
+  "measured_at": "2026-12-05T17:54:10+08:00",
+  "mapped_table_count": 14,
+  "db_table_count": 52,
+  "missing": [
+    {"table": "d52_admin_audit", "po": "document/sync/po/AdminAuditPO.java:19", "ddl_file_exists": false},
+    {"table": "d52_document_sync", "po": "DocumentSyncPO.java:19", "ddl_file_exists": false},
+    {"table": "d52_table_extract", "po": "TableExtractPO.java:17", "ddl_file_exists": false},
+    {"table": "d52_table_row", "po": "TableRowPO.java:16", "ddl_file_exists": false}
+  ],
+  "present_count": 10,
+  "admin_audit_generation_series_in_db": {"d40_admin_audit": 0, "d41_admin_audit": 0, "d42_admin_audit": 0, "d43_admin_audit": 116, "d44_admin_audit": 78},
+  "admin_audit_series_note": "库内 d45..d52_admin_audit 均不存在；最后一次成功落库的代际是 d44（78 行）",
+  "resources_db_ddl_coverage": {
+    "files": 10,
+    "tables_created_by_ddl": 11,
+    "tables_landed": 11,
+    "coverage": "11/11（凡有 DDL 件者均已落库）",
+    "exception": "schema-d34-lifecycle.sql 不含 CREATE TABLE IF NOT EXISTS 形态（0 张），须单独判读其语句类型"
+  },
+  "conclusion": "缺表的 4 张全部是带代际前缀 d52_ 的表，且 resources/db 内无对应 DDL 件；缺口自 D45 起持续存在，非 D52 引入"
+}

@@ -1,0 +1,42 @@
+{
+  "artifact": "D52 baseline B (migrated D51 test tree, green)",
+  "generation": "D52",
+  "command": "mvn -o -B -f D52\\pom.xml -pl D52_MAAA clean test",
+  "runs": [
+    {"seq": 1, "log": "logs/D52/mvn-test-R01-baseline.log", "tests_run": 401, "failures": 6, "errors": 7, "skipped": 0, "result": "BUILD FAILURE", "total_time": "01:05", "note": "迁移后首跑，13 项失败已定根因分四组"},
+    {"seq": 2, "log": "logs/D52/mvn-test-R01-baseline2.log", "tests_run": 401, "failures": 0, "errors": 0, "skipped": 0, "result": "BUILD SUCCESS", "total_time": "01:09", "note": "补丁后；但 skipped=0 系残留重放件侥幸，非净态"},
+    {"seq": 3, "log": "logs/D52/mvn-test-R01-cleanstate.log", "tests_run": 401, "failures": 0, "errors": 0, "skipped": 1, "result": "BUILD SUCCESS", "total_time": null, "note": "删除测试自建产物后的净态；Y-02 记 NOT RUN"}
+  ],
+  "authoritative": {
+    "log": "logs/D52/mvn-test-R01-cleanstate.log",
+    "tests_run": 401,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "result": "BUILD SUCCESS",
+    "skipped_reason": "D51NegativeGateTest Y-02 依赖 D51T4T5MatrixReplayTest 产出的 permission-matrix-t4t5-replay.csv，存在跨类顺序耦合；已按四码不互洗改为 Assumptions 记 NOT RUN，禁记通过",
+    "code_accounting": "PASS=400, FAIL=0, NOT RUN=1, BLOCKED=0（四码不互洗）"
+  },
+  "test_tree": {"java_files": 61, "source": "D51/D51_WODAIK/src/test/java/com/zl/d51 迁移", "class_names_kept_D51_prefix": true, "replacement_count": 543, "rules": 9, "banned_replacements_preserved": 5},
+  "patches": {
+    "script": "docs/temp_docs/D52/D52-patch-baseline-R01.ps1",
+    "log": "logs/D52/patch-baseline-R01.log",
+    "applied": 15,
+    "anchor_uniqueness_enforced": true,
+    "groups": [
+      {"group": "A 迁移规则缺口", "count": "7 Errors", "fix": "追加 D51/D52_MAAA -> D52/D52_MAAA（3 处）"},
+      {"group": "B 骨架自带失真", "count": "1 Failure", "fix": "FIXTURE-SHA256.txt 的 fixture-truth.json 行由 89c978b5 更正为实测 82771a36（9/10 条原本吻合）"},
+      {"group": "C 过度保护须推进", "count": "2 Failures", "fix": "d51_vector_store -> d52_vector_store（对齐 application.yml L302/L335/L354 真值）+ 断言消息文案同步"},
+      {"group": "D 每代必漂移锚链", "count": "3 Failures", "fix": "T5 本代锚 -> e1119b58；还原对 -> (zl.d52, zl.d51) 期望 65cfc068；$id contains d51 -> d52"},
+      {"group": "D 附加：跨类顺序耦合", "count": "1（原为侥幸通过）", "fix": "Y-02 硬断言改 Assumptions"}
+    ]
+  },
+  "t5_revert_chain_proof": {
+    "method": "读 D52 件原文，字符串还原 zl.d52->zl.d51，落临时件后 SHA-256",
+    "d52_sha256": "e1119b58b4c8613dc82ab6ce7e134907b0da0134c7846ff17aab6151e93d0443",
+    "reverted_sha256": "65cfc068229bb095ab915809baf92fa5146845be6d4adcaefc83cc7cc08f7826",
+    "equals_d51_anchor": true,
+    "char_count": "957 -> 957（等长 token 替换，字节数不变）",
+    "conclusion": "T5 件与 D51 基准的差异仅由 $id 代际 token 造成，非内容改动"
+  }
+}

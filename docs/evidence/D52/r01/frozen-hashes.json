@@ -1,0 +1,18 @@
+{
+  "gate": "frozen-hashes",
+  "gen": "D52",
+  "capturedAt": "2026-12-05T19:30:02+08:00",
+  "note": "功能轮收尾基线；下代核验本代交付未被静默改写时以此为对账单", 
+  "files": [
+    { "path": "resources/db/schema-one-ticket-approval-audit.sql", "sha256": "558dcc56bcfa0d57e8e3a3595ce55d68eafe4be28ab3ddb982cff3d8168d16ae", "bytes": 4813 },
+    { "path": "java/com/zl/d52/approval/TicketApprovalService.java", "sha256": "6af6df5759cc34f7b62b4bc394826a747036b9b707ab7f5a5d16dafa483d57cc", "bytes": 20477 },
+    { "path": "java/com/zl/d52/approval/TicketApprovalProperties.java", "sha256": "15dc32c766d42ecf1a75b3e266c20ac4b1fc6f0847f053e8e0eb55304e32a311", "bytes": 2457 },
+    { "path": "java/com/zl/d52/controller/TicketApprovalController.java", "sha256": "dd779092141c92b6d8487a54ebabc55b83d8b2bda0b581c32d413a8683777cd6", "bytes": 7904 },
+    { "path": "java/com/zl/d52/one/draft/po/OneTicketApprovalAuditPO.java", "sha256": "4b0a92dcef306a3317f53a89e884d4ab9697d1fd036ed17c4f9d9d2026c3e5d0", "bytes": 2883 },
+    { "path": "java/com/zl/d52/one/draft/mapper/OneTicketApprovalAuditMapper.java", "sha256": "fe8bddaad3409bf3d11fab47bc6fddf12cd00397887eed865f7086341e77b2ed", "bytes": 4510 },
+    { "path": "java/com/zl/d52/tool/draft/TicketDraftStatus.java", "sha256": "ee32d4a500ed41589cf627dcb9598c6d5c419aeda6a454f2404a72398f831473", "bytes": 5688 },
+    { "path": "java/com/zl/d52/one/draft/mapper/OneTicketDraftMapper.java", "sha256": "dc50be6847d33c24306b3eab5ab51f199ee4e4a3d64ed6c401aae6e0c74f8b95", "bytes": 3618 },
+    { "path": "java/com/zl/d52/common/ResultCode.java", "sha256": "0591a0da0aecfe31f6a3ce1f56b6c70beddcad991a3da8c1b54f25fc813abc59", "bytes": 4899 },
+    { "path": "resources/application.yml", "sha256": "834a069729a2fac2455d0c74bfc2943d537754910b51a0d6db5f3dc954ad07c6", "bytes": 24799 }
+  ]
+}

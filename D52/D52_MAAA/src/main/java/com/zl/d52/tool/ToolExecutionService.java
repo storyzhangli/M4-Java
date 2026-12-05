@@ -855,7 +855,7 @@ public class ToolExecutionService {
                 }
             }
             return GuardedRun.ok(exec, attempts);
-        } catch (ToolConcurrencyGate.ToolRejectedException rejected) {
+        } catch (ToolConcurrencyGate.ToolRejectedException refusedByGate) {
             // H17 竞态兜底：前置 hasCapacity() 通过后仍可能被别的路径占满，拒绝终态同裁决面。
             log.warn("CONCURRENCY_GUARD tool={} 提交时许可不足，拒绝执行（H17 竞态兜底）", toolName);
             return GuardedRun.terminal(ToolOutcome.DENIED, String.valueOf(accessProperties.getDenyCode()),
