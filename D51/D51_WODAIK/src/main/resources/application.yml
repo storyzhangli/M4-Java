@@ -284,6 +284,12 @@ app:
     draft:
       enabled: ${TICKET_DRAFT_ENABLED:false}
       window-seconds: ${TICKET_DRAFT_WINDOW_SECONDS:3600}
+  # 【D52 修复｜P0-CFG-1】下列 11 个键自 D51 起被误挂在 app.ticket 之下：
+  #   新增 ticket 段时把原父键行 "  pgvector:" 整行改名成 "  ticket:"，子键未动，
+  #   致 app.pgvector.* 命名空间整体消失，PgVectorStoreProperties(prefix="app.pgvector")
+  #   绑不到值 → @PostConstruct validate() 因 password 回落默认 "" 抛异常 → 应用启动失败。
+  #   现恢复原命名空间（D50 L281-294 的键序与占位符原样，仅 table 默认值保留 D51 的 d51_vector_store）。
+  pgvector:
     enabled: ${PGVECTOR_ENABLED:true}
     host: ${PGVECTOR_HOST:192.168.200.153}
     port: ${PGVECTOR_PORT:5432}

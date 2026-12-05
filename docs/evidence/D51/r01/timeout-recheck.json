@@ -1,16 +1,16 @@
 {
-  "assertB" : {
-    "rhs" : 60000,
-    "pass" : true,
-    "lhs" : 56000
-  },
-  "assertC" : {
-    "maxToolCallsPerTurn" : 4
-  },
-  "computedAt" : "D51ContractConsumptionTest (surefire JVM)",
-  "assertA_recheck" : true,
   "assertD_t1Worst" : {
     "pass" : true,
     "formula" : "deadline*maxAttempts=5000*2=10000<=readMs30000"
+  },
+  "assertA_recheck" : true,
+  "computedAt" : "D51ContractConsumptionTest (surefire JVM)",
+  "assertC" : {
+    "maxToolCallsPerTurn" : 4
+  },
+  "assertB" : {
+    "lhs" : 56000,
+    "pass" : true,
+    "rhs" : 60000
   }
 }
