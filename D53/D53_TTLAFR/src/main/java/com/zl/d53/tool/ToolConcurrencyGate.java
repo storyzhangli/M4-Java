@@ -9,6 +9,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,18 +72,27 @@ public final class ToolConcurrencyGate implements AutoCloseable {
         if (!permits.tryAcquire()) {
             throw new ToolRejectedException("in-flight 许可耗尽 maxInFlight=" + maxInFlight);
         }
-        Future<T> future;
+        // D53 R02 缺陷修复（D95/D96）：计数与峰值登记**必须先于任务交执行器**。
+        // 改前顺序为 submit -> incrementAndGet，而虚拟线程可在自增发生前就已开跑执行体，
+        // 造成两个真实后果：① peakInFlight 低报实测并发（本轮 KP43/DoD-5/H48 的取证面即该值，
+        //    随机类序下 R27 实测 peak=3 而许可确实占满，即为该竞态）；
+        // ② pending.add 同滞后，close() 的 drain 可能看不到刚开跑的任务，违 H17③「不留滞留任务」。
+        int now = inFlight.incrementAndGet();
+        peakInFlight.accumulateAndGet(now, Math::max);
+        // 自建 FutureTask 并**先入 pending 再交执行器**：改前用 executor.submit(call)，
+        // 任务可能在 pending.add 之前就已开跑（R28d 实测 close() 时 drain 到空队列，
+        // 取消与停机判定双双落空），H17③「不留滞留任务」在该窗口内是虚的。
+        FutureTask<T> future = new FutureTask<>(call);
+        pending.add(future);
         try {
-            future = executor.submit(call);
+            executor.execute(future);
         } catch (RuntimeException | Error e) {
-            // 提交失败必须归还许可：否则闸口单向收紧，累计后永久全拒（自审发现的泄漏路径）。
-            // inFlight 此时尚未自增，无需回退计数。
+            // 提交失败必须同时回退计数、撤登记、归还许可：否则闸口单向收紧，累计后永久全拒。
+            pending.remove(future);
+            inFlight.decrementAndGet();
             permits.release();
             throw e;
         }
-        int now = inFlight.incrementAndGet();
-        peakInFlight.accumulateAndGet(now, Math::max);
-        pending.add(future);
         try {
             return future.get(deadlineMs, TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {

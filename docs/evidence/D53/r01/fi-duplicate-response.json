@@ -1,0 +1,54 @@
+{
+  "case": "FI-DUPLICATE-RESPONSE",
+  "kp": "KP44",
+  "verdict": "PASS_WITH_SUBSTITUTE_REGISTERED",
+  "deviation": "D85",
+  "layers": {
+    "execution": {
+      "cases": ["FI-03", "FI-11", "RP-22"],
+      "injection": "thenReturn(failTicket(), failTicket())",
+      "observed": { "outcome": "BACKEND_FAIL", "errorCode": "5000", "attempt": 2, "retryCount": 1, "auditRowsPerInjection": 1 },
+      "rule": "两枪即止，禁第三枪；重试两枪只落一条审计行"
+    },
+    "application": {
+      "file": "src/main/java/com/zl/d53/tool/draft/TicketDraftService.java",
+      "shortCircuitOrder": ["L1 显式键 :99-101 (EXPLICIT)", "L2 派生键 :103 (DERIVED, 三段键 H24)", "L3 会话投影 :23-25 仅补内容，不参与去重裁决"],
+      "writePrimitive": ":122 store.putIfAbsent(proposal)",
+      "note": "窗口边界必然两行属 KP23 既定语义，非本代缺陷"
+    },
+    "database": {
+      "probe": "probe/h39-kp44-reconcile-transcript.txt",
+      "server": "MySQL 9.7.0-commercial",
+      "schema": "ai_db",
+      "table": "one_ticket_draft",
+      "rowCountBefore": 0,
+      "sameKey": { "firstInsertRows": 1, "secondInsertRejected": true, "sqlState": "23000", "errorCode": 1062, "message": "Duplicate entry 'KEY-PROBE-SAME' for key 'one_ticket_draft.uk_draft_key'" },
+      "differentKey": { "insertRows": 1, "meaning": "写入路径通畅，拒绝只源于键冲突" },
+      "rowCountInTx": 2,
+      "rolledBack": true,
+      "rowCountAfter": 0,
+      "noResidue": true,
+      "elapsedMs": 823,
+      "columns": { "declared": 14, "actual": 14, "missingInDb": [], "extraInDb": [] },
+      "indexes": [
+        { "name": "PRIMARY", "unique": true, "columns": ["id"], "matchDeclared": true },
+        { "name": "uk_draft_key", "unique": true, "columns": ["draft_key"], "matchDeclared": true },
+        { "name": "uk_draft_id", "unique": true, "columns": ["draft_id"], "matchDeclared": true },
+        { "name": "idx_user_status_created", "unique": false, "columns": ["user_id", "draft_status", "created_at"], "matchDeclared": true }
+      ],
+      "indexSource": "DatabaseMetaData.getIndexInfo（非 information_schema 估算值）"
+    }
+  },
+  "notRun": [
+    {
+      "item": "无唯一索引时同键落 2 行的对照",
+      "reason": "须建表或 ALTER，属 L1 硬熔断，本轮未获授权",
+      "substitute": "以「异键照常写入 1 行」作反面",
+      "informationGap": "已证「同键被拒 + 异键可写」，未证「索引缺失则必然 2 行」的因果命题；两者信息量不等价",
+      "status": "NOT RUN（禁描述为通过）"
+    }
+  ],
+  "userDecisionNeeded": "若须补该对照，请授权建 one_ticket_draft_nouk_probe（用后 DROP）或授权只读 SHOW CREATE TABLE 复述",
+  "auditSample": "audit-samples/tool-call-d53-duplicate-response.jsonl",
+  "resultBytesCrossCheck": { "recorded": 21, "injectedPayload": "{\"error\":\"BACKEND_FAIL\"}", "utf8Bytes": 21, "precedence": "ToolExecutionService:975-977 执行体声明值优先" }
+}

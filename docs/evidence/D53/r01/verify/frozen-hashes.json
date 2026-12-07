@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-12-07 16:22:07",
+  "generatedBy": "KP51/KP53 现算（Get-FileHash SHA256），禁从注释/前代任务书/前代证据件抄值",
+  "generation": "D53", "gitHead": "8bd01a5",
+  "kp53Rule": "本件为唯一权威基线；注释声称值只作对比列，不作判定依据（D82 已证注释锚与盘上件不符）",
+  "frozenFiles": [
+    { "tool": "get_device_status", "file": "src/main/resources/tools/get_device_status.schema.json", "bytes": 1020, "sha256Computed": "06d3024fe1b6ce43233e6f770bd5da31fa5e9ff86cce4ee4a80f53d7c1004e28", "sha256ClaimedInComments": null, "claimSource": null, "equality": "NO_CLAIM_IN_COMMENTS" },
+    { "tool": "search_fault_manual", "file": "src/main/resources/tools/search_fault_manual.schema.json", "bytes": 1403, "sha256Computed": "fd51cb5a84afce85f4734d822f74e300032974bebad567acac40d1c086246c27", "sha256ClaimedInComments": null, "claimSource": null, "equality": "NO_CLAIM_IN_COMMENTS" },
+    { "tool": "query_maintenance_ticket", "file": "src/main/resources/tools/query_maintenance_ticket.schema.json", "bytes": 1186, "sha256Computed": "82eac28fbb2243656ecf4aacf869b8bba9cfcae42cdb8d5e28be3b65d7d9e8ff", "sha256ClaimedInComments": "82EAC28F…D9E8FF", "claimSource": "ToolDefinitionFactory.java:80", "equality": "EQUAL" },
+    { "tool": "query_spare_part", "file": "src/main/resources/tools/query_spare_part.schema.json", "bytes": 1017, "sha256Computed": "ab7ae9f37c497cc1c9b6e29ceb6375be282c0458e1b74b493a1e7966f4364ea2", "sha256ClaimedInComments": "AB7AE9F3…64EA2", "claimSource": "ToolDefinitionFactory.java:107", "equality": "EQUAL" },
+    { "tool": "query_spare_stock", "file": "src/main/resources/tools/query_spare_stock.schema.json", "bytes": 1306, "sha256Computed": "9124da3018e3e16cacbf431831329822460fd78bea03a3fadc07106e4900e4e2", "sha256ClaimedInComments": "FF26FBF2…95481", "claimSource": "ToolDefinitionFactory.java:138", "equality": "NOT_EQUAL" },
+    { "tool": "create_ticket_draft", "file": "src/main/resources/tools/create_ticket_draft.schema.json", "bytes": 1391, "sha256Computed": "4d368c3e343988bc248b2ca66509c793c0e3bc64465a1fec421660594f6df5f4", "sha256ClaimedInComments": null, "claimSource": null, "equality": "NO_CLAIM_IN_COMMENTS" },
+    { "tool": "ToolDefinitionFactory", "file": "src/main/java/com/zl/d53/tool/ToolDefinitionFactory.java", "bytes": 10020, "sha256Computed": "8dc4b0afbfc8b6e60d0b777c77198c91159eefbe0d50bd3243a453005acedc11", "sha256ClaimedInComments": null, "claimSource": null, "equality": "NO_CLAIM_IN_COMMENTS" }
+  ],
+  "crossGenerationAnchor": {
+    "purpose": "反向验证扫描脚本本身无误：D49 侧注释声称值若能对上 D49 实测，则 D53 侧不等即非测量误差",
+    "d49File": "D49/D49_ROQOSPI/src/main/resources/tools/query_spare_stock.schema.json",
+    "d49Bytes": 1310,
+    "d49Sha256Computed": "d78d384dc821171050bf1c3b608752b04e0821263b567bae7d56720d28cb6e8d",
+    "d49ClaimedInD53Comments": "D78D384D…CB6E8D (1310B)",
+    "d49Equality": "EQUAL",
+    "conclusion": "D49 侧 EQUAL → 脚本口径无误；D53 T5 侧注释 FF26FBF2…95481 与实测不等，属注释失真（D82），本代不改该注释（H51 + A-30/A-31 未授权）"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "d53-protocol-1",
+  "protocolRefPointsVerified": { "count": 11, "allResolveToThisFile": true, "actualPath": "docs/evidence/D53/probe/d53-protocol.json", "lineNumberDiscrepancy": "任务书 §3.2 H50 补强清单记 ToolExecutionService.java:75，实测该注释在 :102（:75 为字段声明行）；引用总数 11 不变，已登偏差 D93", "refs": ["ToolDescriptor.java:61","ToolContextKeys.java:55","ToolDefinitionFactory.java:54/80/107/174","ToolExecutionService.java:102","ToolRegistry.java:102/119","application.yml:112/254"], "schemaLedgerRecheck": "六件 schemaSha256 与 schemaBytes 于 R02 轮逐条 Get-FileHash 复算，全部相等（不等数 0）" },
+  "generatedAt": "2026-12-07 16:24:00",
+  "backfilledAt": "2026-12-07 R02 轮（功能完成度扫描与缺陷修复）",
+  "generatedBy": "D53 执行轮现算（Get-FileHash + 源码正则解析），禁手抄注释值",
+  "purpose": "闭环 D73/D83 悬空引用：application.yml:254 等 11 处注释长期引用本件而文件不存在；建件即把『预登记路径』转为『实落路径』",
+  "module": "D53/D53_TTLAFR",
+  "package": "com.zl.d53",
+  "tablePrefix": "one_",
+  "routePrefix": "/api/v1",
+  "gitHead": "8bd01a5",
+  "gitWritesByAgent": 0,
+  "canonicalTestLog": "logs/D53/mvn-test-R31-full-final.log",
+  "testTotals": { "testJavaFiles": 75, "runClasses": 74, "tests": 621, "failures": 0, "errors": 0, "skipped": 0, "finalRound": "R31", "wall": "01:34", "identity": "512(迁移基线, R02 权威) + 109(本代六类 DG20/RP24/LB17/FI18/RG20/CTS10) = 621", "tripleCountDelta": 0, "note": "R01 轮终局为 620/R25（六类 108，FI=17）；R02 轮新增 FI-18 使六类增至 109、全量增至 621，故本字段由 620/R25 再回填为 621/R31。历史值 616(R13/R14 中间态) 与 620(R25) 均不回删，仅在此说明。三口径差值现算见 docs/evidence/D53/r02/D53-r02-three-count-reconcile.md。" },
+  "r02Round": {
+    "scope": "功能完成度核查 + 明显缺陷修复（用户指令：扫描核对完成度→补齐未完成功能→修复明显缺陷→出具质量报告）",
+    "kp49Rejudge": "R01 报告把 KP49 记 FAIL 系沿用已废止的『清零』判据；任务书 D83 已改为三态判据（枚举 + 逐条定性 + 本代是否建件），按 D83 复判为 PASS(三态口径)。见 D53-03 ADR 与 quality-report-R02。",
+    "protocolRefPoints": { "declaredCount": 11, "diskHitCount": 11, "allSameTarget": true, "lineAnchorDeviation": "任务书记 ToolExecutionService.java:75，实测引用在 :102（:75 为字段声明行），计数不变 → 记 D93" },
+    "randomOrderProof": { "round": "R32", "command": "mvn -f D53/pom.xml -pl D53_TTLAFR -Dsurefire.runOrder=random -o test", "result": "621/0F/0E/0Skipped / BUILD SUCCESS / 54.633s", "log": "logs/D53/mvn-test-R32-full-randomorder-final.log", "beforeFix": "R27 同命令为 620/1F（FI-06 :233 peakInFlight 期望4实得3）" },
+    "mainCodeChanges": [
+      { "file": "src/main/java/com/zl/d53/tool/ToolConcurrencyGate.java", "id": "D95", "what": "inFlight 自增与 peakInFlight 登记前移至任务交执行器之前", "why": "原顺序使虚拟线程可先于自增开跑，peakInFlight 低报实测并发，令 KP43/DoD-5/H48 取证面失真" },
+      { "file": "src/main/java/com/zl/d53/tool/ToolConcurrencyGate.java", "id": "D96", "what": "改自建 FutureTask 并先入 pending 再 executor.execute；提交失败路径同时撤登记", "why": "原 pending.add 滞后于任务开跑，close() 的 drain 可取到空队列，取消与停机判定双双落空，违 H17③『不留滞留任务』" },
+      { "file": "src/main/java/com/zl/d53/tool/ToolConcurrencyGate.java", "id": "gateSize", "value": "7110B / 155L / LF / 无 BOM（R31 R32 双轮绿态）" }
+    ],
+    "testCodeChanges": [
+      { "file": "src/test/java/com/zl/d53/tool/D53FaultInjectionTest.java", "what": "新增 FI-18（H48④ 停机 WARN 支）；首跑即抓出 D96", "value": "55096B / 957L / 18 @Test / 18 方法级 DisplayName / LF / CR=0" }
+    ],
+    "unchangedAuthorities": "六件 schema.json 的 schemaSha256 与 schemaBytes 逐条 Get-FileHash 复算相等（不等数 0，R02 轮已核）；ToolDefinitionFactory.java 未动（RG-11 锁面完好）；ToolOutcome 仍为封闭七值（未扩）；pom 未动。"
+  },
+  "guardConstants": {
+    "MAX_TOOL_CALLS_PER_TURN": 4,
+    "MAX_ATTEMPTS": 2,
+    "MAX_TOOL_ROUNDS": 5,
+    "DEFAULT_CHAIN_MAX_WALL_MS": 29000,
+    "RETRY_SAFE_SIDE_EFFECTS": ["NONE", "DRAFT_ONLY"],
+    "retryPredicate": "outcome == BACKEND_FAIL && retrySafe(meta.sideEffect())  // H43 合取，缺一不重试"
+  },
+  "terminalStateMap": {
+    "RESOURCE_GUARD(次数超限)": "BACKEND_FAIL + 5002 + attempts=1（实测；任务书 §1.3 拓扑图误画为 DENIED+denyCode，已登偏差）",
+    "CONCURRENCY_GUARD(在飞占满)": "DENIED + denyCode(4030)",
+    "CHAIN_BUDGET(链级耗尽)": "TIMEOUT + 5002 + attempts=1",
+    "TOOL_LOOP_GUARD(第5轮断链)": "RemoteAiChatService WARN 留痕，不执行第 5 个 toolCall"
+  },
+  "tools": [
+    { "tag": "T1", "toolName": "get_device_status", "riskLevel": "R1", "sideEffect": "NONE", "deadlineMs": 5000, "dataOrigin": "DERIVED", "dataSource": "conversation_projection", "schemaResource": "tools/get_device_status.schema.json", "schemaBytes": 1020, "schemaSha256": "06d3024fe1b6ce43233e6f770bd5da31fa5e9ff86cce4ee4a80f53d7c1004e28", "retryWhitelisted": true },
+    { "tag": "T2", "toolName": "search_fault_manual", "riskLevel": "R1", "sideEffect": "NONE", "deadlineMs": 5000, "dataOrigin": "AVAILABLE", "dataSource": "corpus", "schemaResource": "tools/search_fault_manual.schema.json", "schemaBytes": 1403, "schemaSha256": "fd51cb5a84afce85f4734d822f74e300032974bebad567acac40d1c086246c27", "retryWhitelisted": true },
+    { "tag": "T3", "toolName": "query_maintenance_ticket", "riskLevel": "R2", "sideEffect": "NONE", "deadlineMs": 8000, "dataOrigin": "MISSING", "dataSource": "conversation_projection", "schemaResource": "tools/query_maintenance_ticket.schema.json", "schemaBytes": 1186, "schemaSha256": "82eac28fbb2243656ecf4aacf869b8bba9cfcae42cdb8d5e28be3b65d7d9e8ff", "retryWhitelisted": true },
+    { "tag": "T4", "toolName": "query_spare_part", "riskLevel": "R2", "sideEffect": "NONE", "deadlineMs": 8000, "dataOrigin": "MISSING", "dataSource": "corpus", "schemaResource": "tools/query_spare_part.schema.json", "schemaBytes": 1017, "schemaSha256": "ab7ae9f37c497cc1c9b6e29ceb6375be282c0458e1b74b493a1e7966f4364ea2", "retryWhitelisted": true },
+    { "tag": "T5", "toolName": "query_spare_stock", "riskLevel": "R2", "sideEffect": "NONE", "deadlineMs": 8000, "dataOrigin": "AVAILABLE", "dataSource": "spare_stock_table", "schemaResource": "tools/query_spare_stock.schema.json", "schemaBytes": 1306, "schemaSha256": "9124da3018e3e16cacbf431831329822460fd78bea03a3fadc07106e4900e4e2", "retryWhitelisted": true },
+    { "tag": "T6", "toolName": "create_ticket_draft", "riskLevel": "R2", "sideEffect": "DRAFT_ONLY", "deadlineMs": 5000, "dataOrigin": "AVAILABLE", "dataSource": "ticket_draft_table", "schemaResource": "tools/create_ticket_draft.schema.json", "schemaBytes": 1391, "schemaSha256": "4d368c3e343988bc248b2ca66509c793c0e3bc64465a1fec421660594f6df5f4", "retryWhitelisted": true }
+  ],
+  "keyNamingStyleDrift": [
+    { "envKey": "TOOL_CHAIN_MAX_WALL_MS", "carriesGenerationToken": false, "note": "H12 命名令：工具类键不带代际号" },
+    { "envKey": "TOOL_CONCURRENCY_MAX_IN_FLIGHT", "carriesGenerationToken": false, "note": "同上" },
+    { "envKey": "D53_TOOL_T3_ENABLED", "carriesGenerationToken": true, "note": "例外：T3 开关键含代际，系 yml L259 实测原样" },
+    { "envKey": "TOOL_T4_ENABLED", "carriesGenerationToken": false, "note": "与 T3 形态不一致，同族键命名风格分裂（本代登记不修）" },
+    { "envKey": "TOOL_T5_ENABLED", "carriesGenerationToken": false, "note": "同上" }
+  ],
+  "structureReconcileH39": {
+    "rule": "用户裁决 2026-12-07：one_ticket_draft 保留，且『改表必做结构对账』升为门禁；D53 由 D52SchemaReconcileGuardTest 承载声明面，库面真值见 probe/h39-kp44-reconcile-transcript.txt",
+    "one_ticket_draft": { "declaredColumns": 14, "actualColumns": 14, "declaredIndexes": 4, "matchedIndexes": 4, "result": "RECONCILE_OK", "rowCount": 0, "hasExpiryColumn": false },
+    "one_ticket_approval_audit": { "declaredColumns": 14, "actualColumns": 14, "declaredIndexes": 4, "matchedIndexes": 4, "result": "RECONCILE_OK", "rowCount": 0 }
+  },
+  "auditRecordContract": { "recordComponents": 21, "toOrderedMapKeys": 22, "schemaProperties": 20, "note": "三数不等是层级不同（record 分量 / 落日志键 / 契约 properties），非缺陷；键序以 toOrderedMap 为准" }
+}

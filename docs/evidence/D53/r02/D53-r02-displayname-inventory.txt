@@ -1,0 +1,154 @@
+# D53 R02 六类 DisplayName 与方法级清单（终态重建件 · 109 条）
+# 数据源: 源码逐行扫描 + logs\D53\mvn-test-R31-full-final.log（621/0F/0E/0Skipped）
+# 生成日期: 2026-12-07（R02 轮）；R01 轮的 108 件清单见 ..\..\temp_docs\D53\D53-displayname-inventory.txt
+
+## D53DeadlineGovernanceTest
+- 类级 DisplayName: (无)
+- @Test 方法数: 20   方法级 DisplayName 条数: 20   R31 surefire 实跑: 20
+- 文件字节/行: 20216B / 389L
+- 方法级 DisplayName 逐条:
+    - DG-01 链级预算常量=29000（D45/D48 冻结口径，非本轮推导值）
+    - DG-02 账目恒等：链级预算 == T2+T3+T4+T5 逐工具 deadline 之和
+    - DG-03 两口径并列义务：注释口径 3×R2(8000)+1×R1(5000) 与代码求和口径同值
+    - DG-04 yml 供给值与 Java 常量一致（配置与代码两处任一改动即翻红）
+    - DG-05 逐工具 deadline 在册值：T1/T2/T6=5000，T3/T4/T5=8000
+    - DG-06 H29 恒等条件：T6 deadline == max(T1,T2)，禁更高（否则链级 29000 破裂）
+    - DG-07 显式 deadline 优先于 catalog 值（ctx 传 80ms 即按 80ms 判超时）
+    - DG-08 ctx 未带 deadline 键时回落 catalog 值，审计 deadlineMs 记回落后的有效值
+    - DG-09 显式值入审计（与 DG-08 构成同一字段的两种来源，缺一即单侧绿）
+    - DG-10 有闸且剩余量≤0：TIMEOUT/5002/CHAIN_BUDGET，执行体零调用
+    - DG-11 钳制取小而非取大：链剩 50ms + catalog 8000ms → 按 50ms 收口
+    - DG-12 去闸反证：chainMaxWallMs≤0 时同一 ctx 状态照常执行（行为恒等，非静默失效）
+    - DG-13 链级键类型不符（非 Long）视为未下传，不得抛 ClassCastException
+    - DG-14 链级剩余量严格递减（下传值单调，禁两次调用各拿满额）
+    - DG-15 deadline 单一解析点：三元回落只允许出现在 deadlineOf 内一处
+    - DG-16 deadlineOf 禁读配置或环境变量（时间语义不得依赖运行环境）
+    - DG-17 链级预算数字在 Java 侧只书写一次（29000 字面量不得散落执行支路）
+    - DG-18 装配器对链级预算不设注解内默认值（fail-fast 属故意设计，非兜底缺失）
+    - DG-19 预算与限次的算术前提仍在册：59000≤60000（两闸与工具总数解耦）
+    - DG-20 审计 22 键在 deadline 面齐备（deadlineMs 非 required 也须有值）
+
+## D53RetryPolicyTest
+- 类级 DisplayName: (无)
+- @Test 方法数: 24   方法级 DisplayName 条数: 24   R31 surefire 实跑: 24
+- 文件字节/行: 26115B / 454L
+- 方法级 DisplayName 逐条:
+    - RP-01 白名单是显式常量集合且恰两值（H43②「禁 if/else 散落」的形态锁）
+    - RP-02 sideEffect=NONE 判可重试（T1..T5 只读零写库）
+    - RP-03 sideEffect=DRAFT_ONLY 判可重试（入册依据是 uk_draft_key 库侧约束，非注释）
+    - RP-04 sideEffect=UNKNOWN 判不可重试（缺省拒绝：未声明副作用者不享有重试）
+    - RP-05 sideEffect=null 判不可重试（fail-closed 含空值，禁 NPE 也禁放行）
+    - RP-06 空串与大小写变体一律不可重试（字符串取值域须逐字匹配）
+    - RP-07 完备性锁：六个在册实例的 sideEffect distinct 集合 ⊆ 白名单
+    - RP-08 UNKNOWN_METADATA 的副作用取值不入白名单（未注册名的审计面与重试面同向）
+    - RP-09 反证正面：BACKEND_FAIL + NONE → 执行体恰好两枪
+    - RP-10 反证同侧：BACKEND_FAIL + DRAFT_ONLY → 同样两枪（T6 未因加闸被剥夺资格）
+    - RP-11 反证另一侧：BACKEND_FAIL + UNKNOWN → 一枪即止（加闸前后的唯一差异点）
+    - RP-12 反证空值侧：BACKEND_FAIL + null → 一枪即止（缺省拒绝落在行为上）
+    - RP-13 结果码闸独立有效：SUCCESS + NONE 也只一枪（合取的另一支不许被绕过）
+    - RP-14 EMPTY/DENIED/INVALID_ARGS 三类非 BACKEND_FAIL 终态一律不重试
+    - RP-15 T3 行为面：BACKEND_FAIL 后重试成功=attempts=2/retryCount=1 忠实（加闸前后同值）
+    - RP-16 T1/T2 行为面：加闸后仍各重试一枪（NONE 在册，零漂移）
+    - RP-17 T4/T5 行为面：族内两工具各重试一枪（R2 族不因副作用闸受扰）
+    - RP-18 T6 行为面：DRAFT_ONLY 加闸后仍重试一枪（Q1 选 A 的实际代价=零行为变更）
+    - RP-19 未注册工具名：attempts=1 且执行体零调用（UNKNOWN 面根本进不了 runGuarded）
+    - RP-20 执行体抛异常 ≠ 返回 BACKEND_FAIL：异常支一枪即止（两路同名不同数）
+    - RP-21 MAX_ATTEMPTS 冻结值未被 H43 改动（D45 契约，改它=改契约）
+    - RP-22 两枪皆 BACKEND_FAIL 时止于 attempts=2（禁三次以上放大成本）
+    - RP-23 第二枪只享剩余预算（总预算语义）：慢首枪后的重试被压缩到剩余窗口内
+    - RP-24 竞态兜底支与前置支终态三要素全等（KP45 第二路，不靠多线程碰运气）
+
+## D53LoopBoundTest
+- 类级 DisplayName: (无)
+- @Test 方法数: 17   方法级 DisplayName 条数: 17   R31 surefire 实跑: 17
+- 文件字节/行: 24138B / 444L
+- 方法级 DisplayName 逐条:
+    - LB-01 双上界关系：MAX_TOOL_ROUNDS == MAX_TOOL_CALLS_PER_TURN + 1 == 5
+    - LB-02 两常量均为编译期常量（本用例即「不做置值反证」的事实根据）
+    - LB-03 轮次上界以 +1 表达而非另写字面量（消副本，H45 相关性约束）
+    - LB-04 模型恒回 toolCalls：模型调用数被钳在上界，杜绝无界外呼
+    - LB-05 同场景执行数恰为调用上界（轮次闸与次数闸各自独立收口）
+    - LB-06 早收敛正对照：第二轮无 toolCalls 即正常出口，守卫不误伤（否则 LB-04 是恒真）
+    - LB-07 单轮 5 个 toolCalls：第 5 个不执行，回注 RESOURCE_GUARD 文本
+    - LB-08 服务侧 RESOURCE_GUARD 用 5002 族码，不新造码（H19 禁扩码）
+    - LB-09 执行侧次数超限终态=BACKEND_FAIL+5002+attempts=1（非 DENIED+denyCode）
+    - LB-10 DENIED+denyCode 属于并发闸，与次数闸同码不同终态（拓扑图须分列两支）
+    - LB-11 族子上限：R2 族同回合第 4 次=5002 且不进执行体（族计数由循环侧下传）
+    - LB-12 循环侧按 riskLevel 分流计数：R2 传族计数、R1 传同名计数
+    - LB-13 链级剩余量真被下传（有闸态：ctx 内出现 CHAIN 键且严格递减）
+    - LB-14 去闸态：chainWallBudgetMs≤0 时 ctx 原样下传，不注入链级键（行为恒等）
+    - LB-15 服务侧不另立墙钟数字：29000 字面量禁出现在 RemoteAiChatService
+    - LB-16 TOOL_LOOP_GUARD 显式 WARN 在位（断链不静默，日志面可发现）
+    - LB-17 运行期真反证：同一执行体同一耗时，只拨链级剩余量→结论随之翻转
+
+## D53FaultInjectionTest
+- 类级 DisplayName: (无)
+- @Test 方法数: 18   方法级 DisplayName 条数: 18   R31 surefire 实跑: 18
+- 文件字节/行: 55096B / 961L
+- 方法级 DisplayName 逐条:
+    - FI-01 执行体抛未预期异常：BACKEND_FAIL/5000/attempts=1（异常支不进重试）
+    - FI-02 执行体返回 BACKEND_FAIL：过闸后重试一枪，第二枪成功即 SUCCESS/2
+    - FI-03 两枪皆失败：止于 attempts=2，禁第三枪放大成本
+    - FI-04 慢执行超 deadline：TIMEOUT/5002 且工作线程被真中断（非静默半截结果）
+    - FI-05 超时后线程中断标志被恢复（禁吞中断污染池内后续任务）
+    - FI-06 有闸面：在飞占满 4 许可后新调用=DENIED/4030，执行体零调用
+    - FI-07 去闸面：同占位量下许可放宽即照常执行（证明 FI-06 拒因确为闸）
+    - FI-08 峰值在飞不越闸：8 路并发注入下每路皆有终态且 peakInFlight ≤ maxInFlight
+    - FI-09 链级预算耗尽注入：CHAIN_BUDGET/TIMEOUT，执行体零调用
+    - FI-10 执行体返回 null 载荷：不得 NPE 逃逸，终态归 BACKEND_FAIL 族
+    - FI-11 故障不改变审计落库次数：每次注入恰好 emit 一行（禁双记或漏记）
+    - FI-12 故障样例落盘 audit-samples：本用例自带四条注入链，不依赖他法副作用
+    - FI-13 注入全程不触冻结面：六 schema 与 ToolDefinitionFactory 哈希逐字节不变
+    - FI-14 等待策略合规：本类无 awaitility import，同步只用 Latch/Future/Atomic
+    - FI-15 六类故障指纹互不相同（H49 第四维用真日志捕，禁手写常量凑互异）
+    - FI-16 close() 后许可复原：取消真抵达执行体，finally 归还许可（DoD-5 第 3 款）
+    - FI-17 H50②：序列化失败落 LOG_SERIALIZE_ERROR 兜底行、保留 toolName/outcome、绝不向上抛
+    - FI-18 H48④：执行体不配合停止时 close() 等满 2s 并落 CONCURRENCY_GUARD WARN，不外抛、不死等
+
+## D53ResilienceGuardTest
+- 类级 DisplayName: (无)
+- @Test 方法数: 20   方法级 DisplayName 条数: 20   R31 surefire 实跑: 20
+- 文件字节/行: 23597B / 446L
+- 方法级 DisplayName 逐条:
+    - RG-01 裁决点唯一：runGuarded 定义一处、六工具调用点全部下传 meta.sideEffect()
+    - RG-02 闸形配合取：重试判据是合取式，禁退化为单条件或散落 if
+    - RG-03 白名单为显式常量集合且缺省拒绝方向正确
+    - RG-04 口头契约已升级为代码判定（D74 收尾核验：裁决点留 H43 锚）
+    - RG-05 两处口头契约注释已回填实际判据，禁注释与代码各说一套
+    - RG-06 ToolOutcome 仍封闭七值（H43 未借机扩枚举，L1 熔断项）
+    - RG-07 错误码族未新增：TES 内码字面量仅 4001/4030/5000/5002 四族
+    - RG-08 副作用取值域未被扩大（仍是 ToolRiskMetadata 的在册字符串）
+    - RG-09 端点基线仍 59（方法级五类映射计数，类级 @RequestMapping 前缀不计入）
+    - RG-10 权限守卫基线：调用点 15 次/9 文件，含定义处 16 次/10 文件
+    - RG-11 冻结面哈希逐字节不变（六 schema + 工具定义工厂）
+    - RG-12 跨线禁表在 SQL/DDL/夹具面恒 0，且另附两把尺互证
+    - RG-13 全测试树无等待库 import（本代六类与迁移件同尺，扫 import 行而非散文）
+    - RG-14 本代六类在册且用例总数达下限 84（类名逐字对齐任务书 §5.1）
+    - RG-15 本代不改 pom、不增依赖：两 pom 字节数与本代开工实测一致
+    - RG-16 治理闸三分支终态互不互洗（次数/并发/链级各归其位）
+    - RG-17 占位符无默认值处仍为 3（fail-fast 面未被擅自补默认值）
+    - RG-18 空洞类排版缺陷只登记不擅改（H51 冻结件内的 5 处命中面未被本轮触碰）
+    - RG-19 主源码唯一改动面是 ToolExecutionService（禁无关注入）
+    - RG-20 交付件行尾纪律：本代新增六类须为纯 LF（对齐同目录前代件）
+
+## D53ResilienceContextSliceTest
+- 类级 DisplayName: U6 韧性装配切片：守卫配置在真实上下文里的接线（位于列 0，非缩进注解）
+- @Test 方法数: 10   方法级 DisplayName 条数: 10   R31 surefire 实跑: 10（surefire 以类级 DisplayName 作行尾标识）
+- 装配前提: @SpringBootTest(webEnvironment=NONE)，真容器启动；不满足即整类 NOT RUN，本代实跑 10 且非跳过
+- 文件字节/行: 18602B / 325L
+- 方法级 DisplayName 逐条:
+    - CTS-01 容器装配完成，链级预算占位符全解析（无默认值键在容器内真被供给）
+    - CTS-02 链级预算生效值 == yml 供给值（证明 ToolGuardConfigurer 真调了 applyGuardConfig）
+    - CTS-03 在飞许可数 == 配置值 == 代码常量（三处同源，H16 禁第二份数字）
+    - CTS-04 装配桥类在册且构造时序正确（先建执行服务再写闸参）
+    - CTS-05 容器态分派面可用：未注册工具名走显式失败支，不冒充已实装
+    - CTS-06 审计记录器装配在册且不触库（emit 仅日志面，容器内调用无外部依赖）
+    - CTS-07 停机钩子在位（以注解断言替代真调用，禁污染共享上下文）
+    - CTS-08 容器内工具回调装配齐备（六工具在框架侧可见）
+    - CTS-09 循环侧与执行侧共享同一预算真值源（容器内互指核对）
+    - CTS-10 容器注册面导出：mapper 命名空间真值 + 声明面差集（KP47）
+
+## 汇总
+- 六类 @Test 合计 = 109（DG20+RP24+LB17+FI18+RG20+CTS10）
+- 六类方法级 DisplayName 合计 = 109
+- 恒等式 = 512（R02 迁移基线） + 109 = 621

@@ -1,0 +1,27 @@
+{"seq":1,"ts":"2026-12-07T15:05:00+08:00","action":"skeleton_rescan","result":"PASS","count":0,"limit":null,"over_budget":false,"note":"不采信扫描件，逐项自验；HEAD 8bd01a5，porcelain 0"}
+{"seq":2,"ts":"2026-12-07T15:12:00+08:00","action":"migrate_tests_d52_to_d53","result":"PASS","count":69,"limit":null,"over_budget":false,"note":"R1-R7 token 普查替换；目录重映射须单独做（首版漏做致 69 件落错包）"}
+{"seq":3,"ts":"2026-12-07T15:18:00+08:00","action":"mvn_test_baseline_R01","result":"FAIL","count":512,"limit":null,"over_budget":false,"note":"512/1F/0E/1Skipped：夹具哈希自相矛盾 + 跨类顺序耦合"}
+{"seq":4,"ts":"2026-12-07T15:26:00+08:00","action":"mvn_test_baseline_R02","result":"PASS","count":512,"limit":null,"over_budget":false,"note":"权威基线 512/0F/0E/0Skipped，01:17"}
+{"seq":5,"ts":"2026-12-07T15:34:00+08:00","action":"db_probe_live","result":"PASS","count":6,"limit":null,"over_budget":false,"note":"MySQL 9.7.0-commercial/ai_db 真连；d43 行数由 TABLE_ROWS 估算改 COUNT(*)=121"}
+{"seq":6,"ts":"2026-12-07T15:47:00+08:00","action":"h43_code_guard","result":"PASS","count":5,"limit":null,"over_budget":false,"note":"TES 五处改动：Set import / 白名单常量+retrySafe / runGuarded 加形参 / 六调用点下传 / 注释回填"}
+{"seq":7,"ts":"2026-12-07T15:55:00+08:00","action":"mvn_test_R03_H43_regression","result":"PASS","count":512,"limit":null,"over_budget":false,"note":"加闸后 512 零翻转 → 预判「零行为变更」被证实"}
+{"seq":8,"ts":"2026-12-07T16:02:00+08:00","action":"mvn_test_R04_R05_U2","result":"PASS","count":23,"limit":null,"over_budget":false,"note":"R04 得 6F（反射探针无条件断言 attempts==2）→ 改锁恒等式后 R05 全绿"}
+{"seq":9,"ts":"2026-12-07T16:06:00+08:00","action":"mvn_test_R07_U1U3","result":"PASS","count":37,"limit":null,"over_budget":false,"note":"U1 20 件 + U3 17 件同跑全绿"}
+{"seq":10,"ts":"2026-12-07T16:08:00+08:00","action":"mvn_test_R08_U4","result":"FAIL","count":14,"limit":null,"over_budget":false,"note":"1F：FI-12 目录计数依赖他法副作用（JUnit 不保证方法序）"}
+{"seq":11,"ts":"2026-12-07T16:11:00+08:00","action":"mvn_test_R10_U_all","result":"FAIL","count":103,"limit":null,"over_budget":false,"note":"4F2E，全部为本代尺子缺陷：连字符漏写/PDF 非UTF8/holder 时序/ needle 转义层级"}
+{"seq":12,"ts":"2026-12-07T16:14:00+08:00","action":"mvn_test_R11_U_all","result":"FAIL","count":103,"limit":null,"over_budget":false,"note":"仅剩 FI-11 1E：CyclicBarrier 触发后重置致 holder.get 超时"}
+{"seq":13,"ts":"2026-12-07T16:17:00+08:00","action":"mvn_test_R12_U4","result":"PASS","count":14,"limit":null,"over_budget":false,"note":"改一次性 CountDownLatch(4) + shutdownNow/awaitTermination 后全绿"}
+{"seq":14,"ts":"2026-12-07T16:21:00+08:00","action":"mvn_test_R13_full_cold","result":"PASS","count":615,"limit":null,"over_budget":false,"note":"512+103 全量冷态 0F0E0Skipped，01:23；源码 @Test 计数亦 615"}
+{"seq":15,"ts":"2026-12-07T16:29:00+08:00","action":"evidence_gen_R01","result":"PASS","count":6,"limit":null,"over_budget":false,"note":"frozen-hashes/t5-drift/kp46/kp49/kp50/kp52 现算生成"}
+{"seq":16,"ts":"2026-12-07T16:33:00+08:00","action":"h39_structure_reconcile","result":"PASS","count":2,"limit":null,"over_budget":false,"note":"两表 14 列/4 索引全等；KP44 双面（同键拒 1062 / 异键放行）事务内 ROLLBACK 无残留"}
+{"seq":17,"ts":"2026-12-07T16:38:00+08:00","action":"u4_u6_evidence_emitters","result":"FAIL","count":24,"limit":null,"over_budget":false,"note":"U6 CTS-10 两轮红：mapper 声明面按件名统计虚高 2（@Component 视图装配类也叫 *Mapper）"}
+{"seq":18,"ts":"2026-12-07T16:44:00+08:00","action":"mvn_test_R16_U6","result":"PASS","count":10,"limit":null,"over_budget":false,"note":"注册面口径改 extends BaseMapper/@Mapper 后全绿，导出 mapper-registry.json"}
+{"seq":19,"ts":"2026-12-07T16:50:00+08:00","action":"mvn_test_R17_full_final","result":"NOT_RUN","count":616,"limit":null,"over_budget":false,"note":"待本轮末执行：本代 104 + 迁移 512 的终态全量冷态"}
+{"seq":22,"ts":"2026-12-07T16:29:57+08:00","action":"mvn_test_R18","result":"green","count":617,"limit":null,"over_budget":false,"scope":"FULL","suite":"all 74 classes","note":"BUILD SUCCESS 01:39 逐类求和=源码@Test=617 差值0"}
+{"seq":22,"ts":"2026-12-07T16:53:41+08:00","action":"mvn_test_R19_U4","result":"red","count":16,"limit":null,"over_budget":false,"scope":"U4","suite":"D53FaultInjectionTest","note":"FI-15 throttle 支拿到 SUCCESS：占位任务未真阻塞（只 countDown 不 await）即归还许可"}
+{"seq":23,"ts":"2026-12-07T16:53:41+08:00","action":"mvn_test_R20_U4","result":"red","count":16,"limit":null,"over_budget":false,"scope":"U4","suite":"D53FaultInjectionTest","note":"RESOURCE_GUARD 用 contains 假红——并发留痕文末含「与 RESOURCE_GUARD 同族」字样，改 startsWith"}
+{"seq":24,"ts":"2026-12-07T16:53:41+08:00","action":"mvn_test_R21_U4","result":"green","count":16,"limit":null,"over_budget":false,"scope":"U4","suite":"D53FaultInjectionTest","note":"FI-15/FI-16 绿"}
+{"seq":25,"ts":"2026-12-07T16:53:41+08:00","action":"mvn_test_R22_FULL","result":"red","count":619,"limit":null,"over_budget":false,"scope":"FULL","suite":"all 74 classes","note":"FI-12 目录扫描式断言吃到 FI-15 的指纹表 → 单类绿/全量红的顺序耦合暴露"}
+{"seq":26,"ts":"2026-12-07T16:53:41+08:00","action":"mvn_test_R23_FULL_FINAL","result":"green","count":619,"limit":null,"over_budget":false,"scope":"FULL","suite":"all 74 classes","note":"根因修复（字段断言改为只覆盖本用例产件）；619/0F/0E/0Skipped 01:34；逐类求和=源码@Test=619 差值0"}
+{"seq":27,"round":"R24","scope":"U4 only (FI-17 added)","tests":17,"failures":0,"errors":0,"skipped":0,"result":"PASS","wall":"4.6s","log":"logs/D53/mvn-test-R24-U4-17.log"}
+{"seq":28,"round":"R25","scope":"full cold run FINAL","tests":620,"failures":0,"errors":0,"skipped":0,"result":"PASS","wall":"01:04","log":"logs/D53/mvn-test-R25-full-final.log","note":"six-class 108 = 20/24/17/17/20/10; 512+108=620"}

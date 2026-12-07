@@ -1,0 +1,47 @@
+D53 执行轮真库只读探针转录  生成=2026-12-07 15:29:36  方法=DatabaseMetaData 面（与编制轮 information_schema 面互为独立复算）
+探针件=D53DbProbeR01.java  驱动=mysql-connector-j-9.7.0  只读=零 DDL 零 DML
+取证口径=application.yml 冒号后默认值 + 环境变量优先（未使用 application-local.yml）
+
+=== D53 执行轮真库探针（DatabaseMetaData 面）===
+取值来源: MYSQL_URL=yml默认  MYSQL_USER=yml默认(root)  MYSQL_PASSWORD=env（值不落日志）
+[0] server=MySQL 9.7.0-commercial  catalog=ai_db
+[1] d53_admin_audit 存在性 = false   rows=-(表不存在)
+[2] %admin_audit% 表族（存在性+行数）:
+      d40_admin_audit  rows=0
+      d41_admin_audit  rows=0
+      d42_admin_audit  rows=0
+      d43_admin_audit  rows=121
+      d44_admin_audit  rows=78
+      表族总数=5
+[3] one_ticket_draft: 存在=true  rows=0
+      列数=14
+        created_at:DATETIME
+        device_model:VARCHAR
+        draft_id:VARCHAR
+        draft_key:VARCHAR
+        draft_status:VARCHAR
+        fault_code:VARCHAR
+        id:BIGINT UNSIGNED
+        key_source:VARCHAR
+        session_id:VARCHAR
+        symptom_summary:VARCHAR
+        ticket_category:VARCHAR
+        updated_at:DATETIME
+        user_id:VARCHAR
+        window_bucket:BIGINT
+      has_expiry_col=0（无过期/时效/有效期类列）
+[4] one_ticket_approval_audit: 存在=true  rows=0
+      columns=14  distinctIndex=4  indexNames=[PRIMARY, idx_actor_created, idx_draft_action, uk_approval_audit_id]
+[5] 跨工作线禁表复测（H52 真值面）:
+      two_ticket_draft   存在=true  rows=0
+      order_info         存在=true  rows=4
+      maintenance_ticket 存在=false  rows=-(表不存在)
+[6] one_ 前缀表全清单（工作线归属自证）:
+      one_auth_principal  rows=0
+      one_document_chunk_index  rows=8
+      one_document_vector_index  rows=5
+      one_spare_stock  rows=0
+      one_ticket_approval_audit  rows=0
+      one_ticket_draft  rows=0
+      one_ 表总数=6
+=== 探针结束（只读：零 DDL、零 DML）===

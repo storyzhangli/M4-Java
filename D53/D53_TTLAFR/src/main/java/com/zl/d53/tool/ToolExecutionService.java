@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeoutException;
 
@@ -44,6 +45,32 @@ public class ToolExecutionService {
 
     /** D45 冻结 maxAttempts=2（只读幂等才重试）。 */
     public static final int MAX_ATTEMPTS = 2;
+
+    /**
+     * H43（D53/A-24）重试安全白名单：<b>正向声明</b>，取值域为
+     * {@link ToolRiskMetadata#sideEffect()} 的字符串值，白名单外一律不重试。
+     *
+     * <p>存在理由：改本行之前，{@code runGuarded} 的重试判据只有
+     * {@code outcomeOf.apply(exec) == BACKEND_FAIL}，而类注释却把重试安全性归因于
+     * {@code sideEffect=NONE}（偏差 D74）——即「口头契约未经守卫计」。本集合把该归因变成
+     * 代码判定，需求①「副作用操作默认不盲目重试」至此才有可证形态。</p>
+     *
+     * <p>取值依据（逐值，禁凭记忆）：
+     * ① {@code NONE}＝只读工具，全链零写库（T1..T5 实测 {@code ToolRiskMetadata} L36/58/76/97/114）；
+     * ② {@code DRAFT_ONLY}＝仅写 {@code one_ticket_draft}，其幂等性由库侧 {@code uk_draft_key}
+     * 唯一约束兜住（D51 真库同键并发实测恒 1 行），故第二枪不产生第二次业务副作用——
+     * 注意这是<b>唯一</b>一个「非 NONE 但入白名单」的取值，且入册依据是<b>库侧约束</b>而非代码注释。
+     * 未来任何新增取值须在此显式决策（漏加=不重试，属安全侧失效，不会静默放大副作用）。</p>
+     */
+    static final Set<String> RETRY_SAFE_SIDE_EFFECTS = Set.of("NONE", "DRAFT_ONLY");
+
+    /**
+     * H43 判定入口：<b>缺省拒绝</b>（fail-closed）——未知取值与 {@code null} 一律判不可重试，
+     * 范式照 {@code AuthRole.fromStorage}。禁在调用处再写 {@code if/else} 散落判断。
+     */
+    static boolean retrySafe(String sideEffect) {
+        return sideEffect != null && RETRY_SAFE_SIDE_EFFECTS.contains(sideEffect);
+    }
 
     private final DeviceStatusTool deviceStatusTool;
     /** R01 新增装配（旧 4 参构造传 null=T2 未装配，走显式 UNKNOWN 失败支，禁静默冒充）。 */
@@ -395,7 +422,8 @@ public class ToolExecutionService {
                 () -> deviceStatusTool.query(args, toolContext);
 
         GuardedRun<DeviceStatusTool.ExecutionOutcome> guarded =
-                runGuarded(call, effectiveDeadline, toolName, DeviceStatusTool.ExecutionOutcome::outcome);
+                runGuarded(call, effectiveDeadline, toolName, meta.sideEffect(),
+                        DeviceStatusTool.ExecutionOutcome::outcome);
         DeviceStatusTool.ExecutionOutcome exec = guarded.exec();
         int attempts = guarded.attempts();
         ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
@@ -467,7 +495,8 @@ public class ToolExecutionService {
                 () -> faultManualSearchTool.search(args, toolContext);
 
         GuardedRun<FaultManualSearchTool.SearchOutcome> guarded =
-                runGuarded(call, effectiveDeadline, ToolNames.SEARCH_FAULT_MANUAL, FaultManualSearchTool.SearchOutcome::outcome);
+                runGuarded(call, effectiveDeadline, ToolNames.SEARCH_FAULT_MANUAL, meta.sideEffect(),
+                        FaultManualSearchTool.SearchOutcome::outcome);
         FaultManualSearchTool.SearchOutcome exec = guarded.exec();
         int attempts = guarded.attempts();
         ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
@@ -487,7 +516,7 @@ public class ToolExecutionService {
     /**
      * T3 工单候选投影支路：与 T1/T2 同纪律——①解析+身份剥离 ②D45 T3 Schema 前置校验
      * （违规 4001 不进执行体）③deadline 单源 8000+BACKEND_FAIL 剩余预算重试（sideEffect=NONE
-     * 只读幂等成立）④审计 dataOrigin=<b>MISSING</b>（catalog auditEvent：MISSING 被调用在日志面
+     * 只读幂等成立；<b>D53 H43 起该归因由 {@link #retrySafe(String)} 代码判定，不再只是注释</b>）④审计 dataOrigin=<b>MISSING</b>（catalog auditEvent：MISSING 被调用在日志面
      * 直接可发现）dataSource=conversation_projection（注册值，无覆写路）。
      *  D9 上收（沿 D10）：第 6 参对 <b>R2 族</b>（T3/T4/T5）= 同回合<b>族合计</b>计数、
      * 对 R1 工具=同名计数；族合计 ≥3=RESOURCE_GUARD 5002——预算推导（§7 assertB″ 可达口径，
@@ -557,7 +586,8 @@ public class ToolExecutionService {
                 () -> maintenanceTicketTool.query(args, toolContext);
 
         GuardedRun<MaintenanceTicketTool.ExecutionOutcome> guarded =
-                runGuarded(call, effectiveDeadline, ToolNames.QUERY_MAINTENANCE_TICKET, MaintenanceTicketTool.ExecutionOutcome::outcome);
+                runGuarded(call, effectiveDeadline, ToolNames.QUERY_MAINTENANCE_TICKET,
+                        meta.sideEffect(), MaintenanceTicketTool.ExecutionOutcome::outcome);
         MaintenanceTicketTool.ExecutionOutcome exec = guarded.exec();
         int attempts = guarded.attempts();
         ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
@@ -576,7 +606,8 @@ public class ToolExecutionService {
     /**
      * T4 手册摘录支路（P2）：与 T2/T3 同纪律——解析+身份剥离 → D45 T4 Schema 前置
      * （partKeyword required/faultCode pattern，违规 4001 不进执行体）→ deadline 单源
-     * 8000（catalog 冻结）+BACKEND_FAIL 剩余预算重试（sideEffect=NONE）→ 审计。
+     * 8000（catalog 冻结）+BACKEND_FAIL 剩余预算重试（sideEffect=NONE，D53 H43 经 {@link #retrySafe(String)}
+     * 白名单判定）→ 审计。
      * R2 族子上限（D9）：族合计（T3+T4+T5 同回合）≥3=RESOURCE_GUARD 5002，第 6 参承载
      * 族计数；dataSource=执行体实际命中路（corpus/rag_vector_store，审计覆写位）。
      */
@@ -640,7 +671,8 @@ public class ToolExecutionService {
                 () -> sparePartTool.search(args, toolContext);
 
         GuardedRun<SparePartTool.SearchOutcome> guarded =
-                runGuarded(call, effectiveDeadline, ToolNames.QUERY_SPARE_PART, SparePartTool.SearchOutcome::outcome);
+                runGuarded(call, effectiveDeadline, ToolNames.QUERY_SPARE_PART, meta.sideEffect(),
+                        SparePartTool.SearchOutcome::outcome);
         SparePartTool.SearchOutcome exec = guarded.exec();
         int attempts = guarded.attempts();
         ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
@@ -721,7 +753,8 @@ public class ToolExecutionService {
                 () -> spareStockTool.search(args, toolContext);
 
         GuardedRun<SpareStockTool.StockOutcome> guarded =
-                runGuarded(call, effectiveDeadline, ToolNames.QUERY_SPARE_STOCK, SpareStockTool.StockOutcome::outcome);
+                runGuarded(call, effectiveDeadline, ToolNames.QUERY_SPARE_STOCK, meta.sideEffect(),
+                        SpareStockTool.StockOutcome::outcome);
         SpareStockTool.StockOutcome exec = guarded.exec();
         int attempts = guarded.attempts();
         ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
@@ -811,7 +844,7 @@ public class ToolExecutionService {
         Callable<TicketDraftTool.DraftOutcome> call = () -> ticketDraftTool.create(args, toolContext);
 
         GuardedRun<TicketDraftTool.DraftOutcome> guarded = runGuarded(call, effectiveDeadline,
-                ToolNames.CREATE_TICKET_DRAFT, TicketDraftTool.DraftOutcome::outcome);
+                ToolNames.CREATE_TICKET_DRAFT, meta.sideEffect(), TicketDraftTool.DraftOutcome::outcome);
         TicketDraftTool.DraftOutcome exec = guarded.exec();
         int attempts = guarded.attempts();
         ToolOutcome outcome = exec != null ? exec.outcome() : guarded.outcome();
@@ -839,18 +872,22 @@ public class ToolExecutionService {
      * ④{@code exec()==null} 即终态由本方法给出，支路据此回填空字段。</p>
      */
     private <X> GuardedRun<X> runGuarded(Callable<X> call, long effectiveDeadline, String toolName,
+                                         String sideEffect,
                                          java.util.function.Function<X, ToolOutcome> outcomeOf) {
         int attempts = 1;
         long execStart = System.nanoTime();
         try {
             X exec = runWithDeadline(call, effectiveDeadline);
-            if (outcomeOf.apply(exec) == ToolOutcome.BACKEND_FAIL) {
+            // H43（D53/A-24）：重试资格 = 结果码 ∧ 副作用策略，二者缺一不可。
+            // 改前本行只判结果码，"重试安全性来自 sideEffect=NONE" 仅存于注释（偏差 D74）；
+            // 现由 retrySafe() 做代码判定，取值域见 RETRY_SAFE_SIDE_EFFECTS（缺省拒绝）。
+            if (outcomeOf.apply(exec) == ToolOutcome.BACKEND_FAIL && retrySafe(sideEffect)) {
                 // R03-FIX5：catalog 单工具 deadline 为<b>总预算</b>语义——第二枪只享剩余，
                 // 预算耗尽即不重试（保持首枪 BACKEND_FAIL、attempts=1），禁每枪满额变相翻倍成本。
                 long remainingMs = effectiveDeadline - (System.nanoTime() - execStart) / 1_000_000L;
                 if (remainingMs > 0) {
                     attempts = 2;
-                    exec = runWithDeadline(call, remainingMs); // 只读幂等重试一次（retryCount=1 观测）
+                    exec = runWithDeadline(call, remainingMs); // 重试一枪（retryCount=1 观测；H43 已过副作用闸）
                 }
             }
             return GuardedRun.ok(exec, attempts);

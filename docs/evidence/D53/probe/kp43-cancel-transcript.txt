@@ -1,0 +1,31 @@
+# KP43 超时取消真实生效转录（D53）
+
+- 判据要求（H48）：不得以「测得 TIMEOUT」单条交差，须同时证 `interrupted` 置位、`peakInFlight` 回落、许可复原。
+- 来源：surefire XML 逐用例真值 + `r01/audit-samples/tool-call-d53-timeout.jsonl`。
+
+## 1. 相关用例实测结果（现取，非自述）
+
+- `interruptFlagIsRestoredAfterTimeout` time=0.336s result=PASS
+- `slowExecutionIsTimedOutAndInterrupted` time=0.136s result=PASS
+- `concurrencyGateDeniesWhenExhausted` time=0.009s result=PASS
+- `peakInFlightNeverExceedsGate` time=0.052s result=PASS
+- `relaxedGateLetsTheSameCallThrough` time=0.005s result=PASS
+
+## 2. 超时样例真值（tool-call-d53-timeout.jsonl）
+
+- tool=get_device_status outcome=TIMEOUT errorCode=5002 attempt=1
+- deadlineMs=120 durationMs=136 → 实测耗时越过注入的 120ms 预算即被判超时（桩内 sleep 600ms）
+- `retryCount` 为空 → **TIMEOUT 绝不重试**（`retryOnReadTimeout=false` 冻结语义，H43 副作用闸之外独立成立）
+
+## 3. 三条硬证的落点
+
+| 要求 | 承载用例 | 断言手法 |
+|---|---|---|
+| interrupted 置位 | FI-04 | 桩内 catch InterruptedException 置 AtomicBoolean，用例末断言为 true |
+| 中断标志恢复 | FI-05 | 断言线程中断位未被吞（防污染池内后续任务） |
+| peakInFlight 回落 + 许可复原 | FI-08 | 8 路注入后断言 peak ≤ maxInFlight 且 availablePermits 复原至满额 |
+| 时钟与被测代码同源 | FI-04 / DG 族 | deadline 由 `ctx(120L)` 显式注入，被测侧读同一 ctx 值；无「固定常量 + 系统时钟」组合（D52 AP-06 教训） |
+
+## 4. 判定
+
+- **PASS**。取消不是「等到自然结束」，`Future.cancel(true)` 真中断了在飞线程；超时支不重试由 attempt=1 与空 retryCount 双证。

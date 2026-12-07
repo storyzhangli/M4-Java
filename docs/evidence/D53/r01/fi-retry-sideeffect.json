@@ -1,0 +1,69 @@
+{
+  "case": "FI-RETRY-SIDEEFFECT",
+  "kp": "KP42",
+  "verdict": "PASS_WITH_JUDGEMENT_CONFLICT_REGISTERED",
+  "run": ["R03", "R11", "R12", "R17", "R18"],
+  "codeChange": {
+    "id": "H43",
+    "file": "D53/D53_TTLAFR/src/main/java/com/zl/d53/tool/ToolExecutionService.java",
+    "anchor": "L884",
+    "before": "if (outcomeOf.apply(exec) == ToolOutcome.BACKEND_FAIL) {",
+    "after": "if (outcomeOf.apply(exec) == ToolOutcome.BACKEND_FAIL && retrySafe(sideEffect)) {",
+    "whitelist": { "line": "L65", "expr": "Set.of(\"NONE\",\"DRAFT_ONLY\")", "visibility": "package-private" },
+    "predicate": { "line": "L71-72", "expr": "sideEffect != null && RETRY_SAFE_SIDE_EFFECTS.contains(sideEffect)", "default": "deny" }
+  },
+  "reflectionFace": {
+    "reason": "在册六工具的 sideEffect 只有 NONE / DRAFT_ONLY 且均在白名单内，公开入口无法构造白名单外调用；只跑公开入口则加闸前后断言相同，即假绿。",
+    "method": "runGuarded(Callable,long,String,String,Function) via setAccessible",
+    "selfCheck": "attempts == 执行体实际调用次数（恒等式，非结论断言）"
+  },
+  "twoSidedMatrix": [
+    { "sideEffect": "NONE",       "inWhitelist": true,  "expectedAttempts": 2, "cases": ["RP-02", "RP-09", "RP-16", "RP-17"], "result": "PASS" },
+    { "sideEffect": "DRAFT_ONLY", "inWhitelist": true,  "expectedAttempts": 2, "cases": ["RP-03", "RP-10", "RP-18"], "result": "PASS", "note": "任务书 §4 原文期望 1，与 §11 Q1=A 互斥；按用户裁决 A 落地" },
+    { "sideEffect": "UNKNOWN",    "inWhitelist": false, "expectedAttempts": 1, "cases": ["RP-04", "RP-11", "RP-08"], "result": "PASS" },
+    { "sideEffect": null,         "inWhitelist": false, "expectedAttempts": 1, "cases": ["RP-05", "RP-12"], "result": "PASS" },
+    { "sideEffect": "\"\" / \"none\" / \"NONE \"", "inWhitelist": false, "expectedAttempts": 1, "cases": ["RP-06"], "result": "PASS" }
+  ],
+  "conjunctLock": { "case": "RP-13", "assert": "SUCCESS + NONE 也只一枪", "meaning": "结果码这一支独立有效，合取未被降级为单条件" },
+  "behaviorFace": {
+    "cases": ["RP-15", "RP-16", "RP-17", "RP-18"],
+    "assert": "六个在册工具 attempts/retryCount 与 H43 落地前逐要素相同",
+    "regression": { "R02": "512/0/0/0", "R03": "512/0/0/0", "R18": "617/0/0/0" },
+    "behaviorDelta": "ZERO"
+  },
+  "auditSample": {
+    "file": "audit-samples/tool-call-d53-retry-sideeffect.jsonl",
+    "traceId": "trace-fi-arch-2",
+    "toolName": "query_spare_part",
+    "riskLevel": "R2",
+    "outcome": "SUCCESS",
+    "errorCode": null,
+    "attempt": 2,
+    "retryCount": 1,
+    "durationMs": 1,
+    "deadlineMs": 8000,
+    "resultBytes": 26,
+    "resultCount": 1,
+    "argKeys": ["partKeyword"],
+    "argsDigest": "ca8d04f56032",
+    "dataOrigin": "MISSING",
+    "dataSource": "corpus"
+  },
+  "resultBytesRule": {
+    "code": "ToolExecutionService:975-977",
+    "expr": "exec.resultBytes() != null ? 取执行体声明值 : payloadJson 的 UTF-8 字节长度",
+    "crossCheck": {
+      "offline": "81 == BACKEND_FAIL_PAYLOAD 实测 81B",
+      "timeout": "64 == TIMEOUT_PAYLOAD 实测 64B",
+      "throttle": "48 == CONCURRENCY_GUARD 载荷实测 48B",
+      "chainBudget": "38 == CHAIN_BUDGET 载荷实测 38B",
+      "duplicate": "21 == 注入替身自报字节数（执行体声明值优先）"
+    }
+  },
+  "conflictRegistered": {
+    "id": "D84",
+    "text": "任务书 §4 KP42 判据（DRAFT_ONLY⇒attempts==1）与 §11 Q1 建议 A（T6 入白名单⇒attempts==2）自相矛盾，不可能同时满足。",
+    "resolution": "按 2026-12-07 用户裁决 Q1=A 落地，代码期望取 attempts==2；入册依据为库侧 uk_draft_key 唯一约束实测在册，非注释。",
+    "askUser": "下代任务书须改 KP42 措辞，或撤销 Q1=A；本轮不改代码。"
+  }
+}

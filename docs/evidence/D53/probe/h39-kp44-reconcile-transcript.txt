@@ -1,0 +1,36 @@
+# H39 + KP44 probe  start=2026-12-07T08:17:55.499935700Z
+server=MySQL 9.7.0-commercial
+=== reconcile table=one_ticket_draft ===
+  declaredColumns=14 actualColumns=14
+  columnsMissingInDb=[]
+  columnsExtraInDb=[]
+  indexShape(actual)=PRIMARY=PRIMARY|UNIQUE|id ; idx_user_status_created=INDEX|NON_UNIQUE|user_id,draft_status,created_at ; uk_draft_id=INDEX|UNIQUE|draft_id ; uk_draft_key=INDEX|UNIQUE|draft_key
+  index PRIMARY declared=PRIMARY|UNIQUE|id actual=PRIMARY|UNIQUE|id match=true
+  index uk_draft_key declared=INDEX|UNIQUE|draft_key actual=INDEX|UNIQUE|draft_key match=true
+  index uk_draft_id declared=INDEX|UNIQUE|draft_id actual=INDEX|UNIQUE|draft_id match=true
+  index idx_user_status_created declared=INDEX|NON_UNIQUE|user_id,draft_status,created_at actual=INDEX|NON_UNIQUE|user_id,draft_status,created_at match=true
+  indexesExtraInDb=[]
+  rowCount=0
+  RESULT=RECONCILE_OK
+=== reconcile table=one_ticket_approval_audit ===
+  declaredColumns=14 actualColumns=14
+  columnsMissingInDb=[]
+  columnsExtraInDb=[]
+  indexShape(actual)=PRIMARY=PRIMARY|UNIQUE|id ; idx_actor_created=INDEX|NON_UNIQUE|actor_user_id,created_at ; idx_draft_action=INDEX|NON_UNIQUE|draft_id,action ; uk_approval_audit_id=INDEX|UNIQUE|audit_id
+  index PRIMARY declared=PRIMARY|UNIQUE|id actual=PRIMARY|UNIQUE|id match=true
+  index uk_approval_audit_id declared=INDEX|UNIQUE|audit_id actual=INDEX|UNIQUE|audit_id match=true
+  index idx_draft_action declared=INDEX|NON_UNIQUE|draft_id,action actual=INDEX|NON_UNIQUE|draft_id,action match=true
+  index idx_actor_created declared=INDEX|NON_UNIQUE|actor_user_id,created_at actual=INDEX|NON_UNIQUE|actor_user_id,created_at match=true
+  indexesExtraInDb=[]
+  rowCount=0
+  RESULT=RECONCILE_OK
+=== KP44 idempotency two-sided (one_ticket_draft) ===
+  rowCountBefore=0
+  sameKey.firstInsertRows=1
+  sameKey.secondInsertRejected=true sqlState=23000 errorCode=1062 msg=Duplicate entry 'KEY-PROBE-SAME' for key 'one_ticket_draft.uk_draft_key'
+  SIDE_A=PASSED（同键二写被 uk_draft_key 拒绝）
+  diffKey.insertRows=1  SIDE_B=PASSED（异键照常写入，证明拒绝源于键冲突而非全面禁写）
+  rowCountInTx=2
+  rolledBack=true
+  rowCountAfter=0  NO_RESIDUE=true
+elapsed_ms=823
