@@ -31,5 +31,5 @@ app:
     port: ${PGVECTOR_PORT:5432}
     database: ${PGVECTOR_DATABASE:spring_ai}
     username: ${PGVECTOR_USER:postgres}
-    password: ${PGVECTOR_DB_PASSWORD:请通过环境变量注入真实密码}
+    password: ${PG_VECTOR_PASSWORD:请通过环境变量注入真实密码}
     table: ${PGVECTOR_TABLE:d31_vector_store}

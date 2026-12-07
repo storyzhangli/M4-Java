@@ -276,7 +276,7 @@ app:
       max-wall-ms: ${TOOL_CHAIN_MAX_WALL_MS:29000}
   # ------------------------------------------------------------------
   # 新增：pgvector 独立连接与正式向量表（与 MySQL 主数据源隔离）。
-  # 密码通过环境变量 PGVECTOR_DB_PASSWORD 注入，冒号后仅为本地开发默认值，生产必须覆盖。
+  # 密码通过环境变量 PG_VECTOR_PASSWORD 注入，冒号后仅为本地开发默认值，生产必须覆盖。
   # ------------------------------------------------------------------
   # T6 工单草稿面（H25：窗口参数默认值全仓唯一落点，源码内禁第二处数字副本）
   # 键名走无代际号形态，原因见偏差 D37；开关默认 false（写面工具须显式授权才启）
@@ -306,7 +306,7 @@ app:
     port: ${PGVECTOR_PORT:5432}
     database: ${PGVECTOR_DATABASE:spring_ai}
     username: ${PGVECTOR_USER:postgres}
-    # 真实密码只通过环境变量 PGVECTOR_DB_PASSWORD 注入，默认留空；缺失时启动校验 fail-fast，
+    # 真实密码只通过环境变量 PG_VECTOR_PASSWORD 注入，默认留空；缺失时启动校验 fail-fast，
     # 禁止把真实口令写进配置文件或提交 Git。
     password: ${PG_VECTOR_PASSWORD:}
     schema: ${PGVECTOR_SCHEMA:public}

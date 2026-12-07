@@ -1,0 +1,14 @@
+{"unit":"mvn 轮次 / 容器起停 / 真库只读查询","kind":"header","note":"任务书 §7.3：不以预算打断质量——本台账用于事后核算，不作为收敛依据","ts":"2026-12-08 00:49:11"}
+{"file":"logs\\D54\\D54-access.log","mtime":"2026-12-08 00:27:01","totals":"","total":"","bytes":330906,"kind":"mvn-run"}
+{"file":"logs\\D54\\mvn-test-R01-cold.log","mtime":"2026-12-07 23:28:05","totals":{"run":18,"fail":0,"err":0,"skip":0},"total":"01:37","bytes":112504,"kind":"mvn-run"}
+{"file":"logs\\D54\\mvn-test-R02-reanchor.log","mtime":"2026-12-07 23:34:51","totals":{"run":18,"fail":0,"err":0,"skip":0},"total":"01:20","bytes":79744,"kind":"mvn-run"}
+{"file":"logs\\D54\\mvn-test-R03-baseline-final.log","mtime":"2026-12-07 23:38:00","totals":{"run":18,"fail":0,"err":0,"skip":0},"total":"01:22","bytes":77708,"kind":"mvn-run"}
+{"file":"logs\\D54\\mvn-test-R04-randomorder.log","mtime":"2026-12-07 23:39:11","totals":{"run":7,"fail":0,"err":0,"skip":0},"total":"53.301","bytes":76563,"kind":"mvn-run"}
+{"file":"logs\\D54\\mvn-test-R05-e2e.log","mtime":"2026-12-08 00:02:35","totals":{"run":12,"fail":0,"err":0,"skip":0},"total":"","bytes":168567,"kind":"mvn-run"}
+{"file":"logs\\D54\\mvn-test-R05b-e2e.log","mtime":"2026-12-08 00:12:11","totals":{"run":10,"fail":4,"err":0,"skip":0},"total":"56.382","bytes":154742,"kind":"mvn-run"}
+{"file":"logs\\D54\\mvn-test-R05c-e2e.log","mtime":"2026-12-08 00:17:14","totals":{"run":13,"fail":7,"err":0,"skip":0},"total":"","bytes":156437,"kind":"mvn-run"}
+{"count":3,"kind":"container-boots","detail":["boot-r01.out.txt(演示态 66905B)","boot-r02-default.out.txt(默认态第一轮 24260B)","boot-r03-default.out.txt(默认态定版 36543B)"]}
+{"bytes":9416,"source":"docs\\evidence\\D54\\r01\\e2e-http-transcript.jsonl","kind":"http-calls","real":24}
+{"script":"D54-s31","count":17,"kind":"db-readonly-queries","source":"docs\\evidence\\D54\\r01\\verify\\db-readback-transcript.txt"}
+{"count":1,"kind":"pg-readonly","note":"真连 PG 18.7 / 扩展 vector 0.8.7 / public.d54_vector_store 0 行"}
+{"count":0,"kind":"real-model-calls","note":"A-35 未授权，本代零真模型调用（零 API 费用）"}

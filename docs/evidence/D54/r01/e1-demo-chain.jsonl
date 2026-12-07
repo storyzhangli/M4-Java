@@ -1,0 +1,74 @@
+{"observed":"14/14","step":"schema","tag":"CHN-11","note":"idx=4","principals":"4","ts":"2026-12-08 00:02:34.002"}
+{"observed":"mock","step":"mode","tag":"CHN-04","note":"null","principals":"4","ts":"2026-12-08 00:02:34.039"}
+{"observed":"com.zl.d54.tool.ToolExecutionService","step":"wiring","tag":"CHN-07","note":"null","principals":"4","ts":"2026-12-08 00:02:34.086"}
+{"observed":"200","step":"hop2 retrieval","tag":"CHN-09","note":"null","principals":"4","ts":"2026-12-08 00:02:34.334"}
+{"observed":"18","step":"hop1 read","tag":"CHN-08","note":"null","principals":"4","ts":"2026-12-08 00:02:34.415"}
+{"observed":"draftRows=3","step":"mock boundary","tag":"CHN-12","note":"auditRows=10 :: mock 不选工具，E1 末环记 NOT RUN","principals":"4","ts":"2026-12-08 00:02:34.430"}
+{"observed":"status=APPROVED","step":"hop3+4","tag":"CHN-10","note":"audit 0->2","principals":"4","ts":"2026-12-08 00:02:34.501"}
+{"observed":"60295","step":"port","tag":"CHN-01","note":"TCP connected","principals":"4","ts":"2026-12-08 00:02:34.530"}
+{"observed":"6","step":"closure","tag":"CHN-06","note":"no drift","principals":"4","ts":"2026-12-08 00:02:34.542"}
+{"observed":"200","step":"http","tag":"CHN-03","note":"application/json","principals":"4","ts":"2026-12-08 00:02:34.566"}
+{"observed":"14/14","step":"schema","tag":"CHN-11","note":"idx=4","principals":"4","ts":"2026-12-08 00:12:09.121"}
+{"observed":"mock","step":"mode","tag":"CHN-04","note":"null","principals":"4","ts":"2026-12-08 00:12:09.161"}
+{"observed":"ai_db@9.7.0-commercial/jdbc:mysql://127.0.0.1:3306/ai_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true","step":"db","tag":"CHN-02","note":"null","principals":"4","ts":"2026-12-08 00:12:09.179"}
+{"observed":"com.zl.d54.tool.ToolExecutionService","step":"wiring","tag":"CHN-07","note":"null","principals":"4","ts":"2026-12-08 00:12:09.200"}
+{"observed":"200","step":"hop2 retrieval","tag":"CHN-09","note":"null","principals":"4","ts":"2026-12-08 00:12:09.433"}
+{"observed":"18","step":"hop1 read","tag":"CHN-08","note":"null","principals":"4","ts":"2026-12-08 00:12:09.524"}
+{"observed":"draftRows=3","step":"mock boundary","tag":"CHN-12","note":"auditRows=11 :: mock 不选工具，E1 末环记 NOT RUN","principals":"4","ts":"2026-12-08 00:12:09.547"}
+{"observed":"NOT RUN","step":"E1 honesty","tag":"CHN-13","note":"null","principals":"4","ts":"2026-12-08 00:12:09.566"}
+{"observed":"status=APPROVED","step":"hop3+4","tag":"CHN-10","note":"audit 0->2","principals":"4","ts":"2026-12-08 00:12:09.629"}
+{"observed":"63331","step":"port","tag":"CHN-01","note":"TCP connected","principals":"4","ts":"2026-12-08 00:12:09.675"}
+{"observed":"6","step":"closure","tag":"CHN-06","note":"no drift","principals":"4","ts":"2026-12-08 00:12:09.689"}
+{"observed":"200","step":"http","tag":"CHN-03","note":"application/json","principals":"4","ts":"2026-12-08 00:12:09.717"}
+{"tag":"CHN-11","note":"idx=4","principals":"4","ts":"2026-12-08 00:17:11.526","observed":"14/14","step":"schema"}
+{"tag":"CHN-04","note":"null","principals":"4","ts":"2026-12-08 00:17:11.562","observed":"mock","step":"mode"}
+{"tag":"CHN-02","note":"null","principals":"4","ts":"2026-12-08 00:17:11.580","observed":"ai_db@9.7.0-commercial/jdbc:mysql://127.0.0.1:3306/ai_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true","step":"db"}
+{"tag":"CHN-07","note":"null","principals":"4","ts":"2026-12-08 00:17:11.597","observed":"com.zl.d54.tool.ToolExecutionService","step":"wiring"}
+{"tag":"CHN-09","note":"null","principals":"4","ts":"2026-12-08 00:17:11.852","observed":"200","step":"hop2 retrieval"}
+{"tag":"CHN-08","note":"null","principals":"4","ts":"2026-12-08 00:17:11.940","observed":"18","step":"hop1 read"}
+{"tag":"CHN-12","note":"auditRows=12 :: mock 不选工具，E1 末环记 NOT RUN","principals":"4","ts":"2026-12-08 00:17:11.959","observed":"draftRows=3","step":"mock boundary"}
+{"tag":"CHN-13","note":"null","principals":"4","ts":"2026-12-08 00:17:11.975","observed":"NOT RUN","step":"E1 honesty"}
+{"tag":"CHN-10","note":"audit 0->2","principals":"4","ts":"2026-12-08 00:17:12.042","observed":"status=APPROVED","step":"hop3+4"}
+{"tag":"CHN-05","note":"query_spare_stock,get_device_status,query_spare_part,create_ticket_draft,query_maintenance_ticket,search_fault_manual","principals":"4","ts":"2026-12-08 00:17:12.070","observed":"6","step":"catalog"}
+{"tag":"CHN-01","note":"TCP connected","principals":"4","ts":"2026-12-08 00:17:12.083","observed":"62800","step":"port"}
+{"tag":"CHN-06","note":"no drift","principals":"4","ts":"2026-12-08 00:17:12.099","observed":"6","step":"closure"}
+{"tag":"CHN-03","note":"application/json","principals":"4","ts":"2026-12-08 00:17:12.122","observed":"200","step":"http"}
+{"note":"idx=4","principals":"4","ts":"2026-12-08 01:00:01.369","observed":"14/14","step":"schema","tag":"CHN-11"}
+{"note":"null","principals":"4","ts":"2026-12-08 01:00:01.394","observed":"mock","step":"mode","tag":"CHN-04"}
+{"note":"null","principals":"4","ts":"2026-12-08 01:00:01.410","observed":"ai_db@9.7.0-commercial/jdbc:mysql://127.0.0.1:3306/ai_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true","step":"db","tag":"CHN-02"}
+{"note":"null","principals":"4","ts":"2026-12-08 01:00:01.438","observed":"com.zl.d54.tool.ToolExecutionService","step":"wiring","tag":"CHN-07"}
+{"note":"null","principals":"4","ts":"2026-12-08 01:00:01.622","observed":"200","step":"hop2 retrieval","tag":"CHN-09"}
+{"note":"null","principals":"4","ts":"2026-12-08 01:00:01.683","observed":"18","step":"hop1 read","tag":"CHN-08"}
+{"note":"auditRows=15 :: mock 不选工具，E1 末环记 NOT RUN","principals":"4","ts":"2026-12-08 01:00:01.697","observed":"draftRows=3","step":"mock boundary","tag":"CHN-12"}
+{"note":"null","principals":"4","ts":"2026-12-08 01:00:01.711","observed":"NOT RUN","step":"E1 honesty","tag":"CHN-13"}
+{"note":"audit 0->2","principals":"4","ts":"2026-12-08 01:00:01.761","observed":"status=APPROVED","step":"hop3+4","tag":"CHN-10"}
+{"note":"query_spare_part,create_ticket_draft,query_maintenance_ticket,search_fault_manual,query_spare_stock,get_device_status","principals":"4","ts":"2026-12-08 01:00:01.779","observed":"6","step":"catalog","tag":"CHN-05"}
+{"note":"TCP connected","principals":"4","ts":"2026-12-08 01:00:01.793","observed":"56974","step":"port","tag":"CHN-01"}
+{"note":"no drift","principals":"4","ts":"2026-12-08 01:00:01.807","observed":"6","step":"closure","tag":"CHN-06"}
+{"note":"application/json","principals":"4","ts":"2026-12-08 01:00:01.827","observed":"200","step":"http","tag":"CHN-03"}
+{"observed":"14/14","step":"schema","tag":"CHN-11","note":"idx=4","principals":"4","ts":"2026-12-08 01:07:14.226"}
+{"observed":"mock","step":"mode","tag":"CHN-04","note":"null","principals":"4","ts":"2026-12-08 01:07:14.252"}
+{"observed":"ai_db@9.7.0-commercial/jdbc:mysql://127.0.0.1:3306/ai_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true","step":"db","tag":"CHN-02","note":"null","principals":"4","ts":"2026-12-08 01:07:14.273"}
+{"observed":"com.zl.d54.tool.ToolExecutionService","step":"wiring","tag":"CHN-07","note":"null","principals":"4","ts":"2026-12-08 01:07:14.287"}
+{"observed":"200","step":"hop2 retrieval","tag":"CHN-09","note":"null","principals":"4","ts":"2026-12-08 01:07:14.539"}
+{"observed":"18","step":"hop1 read","tag":"CHN-08","note":"null","principals":"4","ts":"2026-12-08 01:07:14.616"}
+{"observed":"draftRows=3","step":"mock boundary","tag":"CHN-12","note":"auditRows=16 :: mock 不选工具，E1 末环记 NOT RUN","principals":"4","ts":"2026-12-08 01:07:14.633"}
+{"observed":"NOT RUN","step":"E1 honesty","tag":"CHN-13","note":"null","principals":"4","ts":"2026-12-08 01:07:14.650"}
+{"observed":"status=APPROVED","step":"hop3+4","tag":"CHN-10","note":"audit 0->2","principals":"4","ts":"2026-12-08 01:07:14.711"}
+{"observed":"6","step":"catalog","tag":"CHN-05","note":"search_fault_manual,query_spare_stock,get_device_status,query_spare_part,create_ticket_draft,query_maintenance_ticket","principals":"4","ts":"2026-12-08 01:07:14.731"}
+{"observed":"60127","step":"port","tag":"CHN-01","note":"TCP connected","principals":"4","ts":"2026-12-08 01:07:14.743"}
+{"observed":"6","step":"closure","tag":"CHN-06","note":"no drift","principals":"4","ts":"2026-12-08 01:07:14.756"}
+{"observed":"200","step":"http","tag":"CHN-03","note":"application/json","principals":"4","ts":"2026-12-08 01:07:14.778"}
+{"tag":"CHN-11","step":"schema","observed":"14/14","ts":"2026-12-08 01:08:53.981","principals":"4","note":"idx=4"}
+{"tag":"CHN-04","step":"mode","observed":"mock","ts":"2026-12-08 01:08:54.007","principals":"4","note":"null"}
+{"tag":"CHN-02","step":"db","observed":"ai_db@9.7.0-commercial/jdbc:mysql://127.0.0.1:3306/ai_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true","ts":"2026-12-08 01:08:54.017","principals":"4","note":"null"}
+{"tag":"CHN-07","step":"wiring","observed":"com.zl.d54.tool.ToolExecutionService","ts":"2026-12-08 01:08:54.031","principals":"4","note":"null"}
+{"tag":"CHN-09","step":"hop2 retrieval","observed":"200","ts":"2026-12-08 01:08:54.053","principals":"4","note":"null"}
+{"tag":"CHN-08","step":"hop1 read","observed":"18","ts":"2026-12-08 01:08:54.116","principals":"4","note":"null"}
+{"tag":"CHN-12","step":"mock boundary","observed":"draftRows=3","ts":"2026-12-08 01:08:54.132","principals":"4","note":"auditRows=18 :: mock 不选工具，E1 末环记 NOT RUN"}
+{"tag":"CHN-13","step":"E1 honesty","observed":"NOT RUN","ts":"2026-12-08 01:08:54.143","principals":"4","note":"null"}
+{"tag":"CHN-10","step":"hop3+4","observed":"status=APPROVED","ts":"2026-12-08 01:08:54.203","principals":"4","note":"audit 0->2"}
+{"tag":"CHN-05","step":"catalog","observed":"6","ts":"2026-12-08 01:08:54.220","principals":"4","note":"get_device_status,query_spare_stock,search_fault_manual,query_maintenance_ticket,create_ticket_draft,query_spare_part"}
+{"tag":"CHN-01","step":"port","observed":"64545","ts":"2026-12-08 01:08:54.232","principals":"4","note":"TCP connected"}
+{"tag":"CHN-06","step":"closure","observed":"6","ts":"2026-12-08 01:08:54.240","principals":"4","note":"no drift"}
+{"tag":"CHN-03","step":"http","observed":"200","ts":"2026-12-08 01:08:54.261","principals":"4","note":"application/json"}

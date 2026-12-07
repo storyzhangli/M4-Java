@@ -1,0 +1,84 @@
+{"ts":"2026-12-08 00:02:35.323","note":"NoResourceFoundException -> SYSTEM_ERROR","tag":"NEG-10","result":"5000","step":"blank id"}
+{"ts":"2026-12-08 00:02:35.346","note":"null","tag":"NEG-02","result":"4030","step":"Basic scheme"}
+{"ts":"2026-12-08 00:02:35.365","note":"null","tag":"NEG-04","result":"4030","step":"expired token"}
+{"ts":"2026-12-08 00:02:35.407","note":"null","tag":"NEG-06","result":"[4030]","step":"collapse"}
+{"ts":"2026-12-08 00:02:35.470","note":"null","tag":"NEG-09","result":"4040","step":"absent draft"}
+{"ts":"2026-12-08 00:02:35.519","note":"noRole delta=1/ADMIN_REQUIRED","tag":"NEG-08","result":"noAuth delta=0","step":"two causes"}
+{"ts":"2026-12-08 00:02:35.544","note":"audit delta=0","tag":"NEG-01","result":"4030","step":"missing header"}
+{"ts":"2026-12-08 00:02:35.562","note":"null","tag":"NEG-05","result":"4030","step":"disabled token"}
+{"ts":"2026-12-08 00:02:35.639","note":"null","tag":"NEG-03","result":"4030","step":"unknown token"}
+{"ts":"2026-12-08 00:12:10.557","note":"NoResourceFoundException -> SYSTEM_ERROR","tag":"NEG-10","result":"5000","step":"blank id"}
+{"ts":"2026-12-08 00:12:10.576","note":"null","tag":"NEG-02","result":"4030","step":"Basic scheme"}
+{"ts":"2026-12-08 00:12:10.597","note":"null","tag":"NEG-04","result":"4030","step":"expired token"}
+{"ts":"2026-12-08 00:12:10.644","note":"null","tag":"NEG-06","result":"[4030]","step":"collapse"}
+{"ts":"2026-12-08 00:12:10.678","note":"plain=200","tag":"NEG-11","result":"hybrid=5000","step":"unregistered vs empty"}
+{"ts":"2026-12-08 00:12:10.707","note":"null","tag":"NEG-13","result":"4001","step":"query blank"}
+{"ts":"2026-12-08 00:12:10.731","note":"null","tag":"NEG-09","result":"4040","step":"absent draft"}
+{"ts":"2026-12-08 00:12:10.782","note":"noRole delta=1/ADMIN_REQUIRED","tag":"NEG-08","result":"noAuth delta=0","step":"two causes"}
+{"ts":"2026-12-08 00:12:10.802","note":"audit delta=0","tag":"NEG-01","result":"4030","step":"missing header"}
+{"ts":"2026-12-08 00:12:10.825","note":"null","tag":"NEG-05","result":"4030","step":"disabled token"}
+{"ts":"2026-12-08 00:12:10.846","note":"{\"query\":\"ZZZ不可能命中QQTMP9\",\"topK\":5,\"threshold\":0.0,\"vectorSpaceId\":\"local|local-hashing-embedding|local-v1|384\",\"filtere","tag":"NEG-14","result":"200","step":"empty ok"}
+{"ts":"2026-12-08 00:12:10.884","note":"null","tag":"NEG-07","result":"认证缺失、无效或已过期，请携带有效 Bearer 凭据重试","step":"no leak"}
+{"ts":"2026-12-08 00:12:10.913","note":"null","tag":"NEG-12","result":"4001","step":"chat blank"}
+{"ts":"2026-12-08 00:12:10.935","note":"null","tag":"NEG-03","result":"4030","step":"unknown token"}
+{"ts":"2026-12-08 00:12:10.971","note":"1 对外码 4030","tag":"NEG-15","result":"9 内部原因","step":"many-to-one"}
+{"note":"NoResourceFoundException -> SYSTEM_ERROR","tag":"NEG-10","result":"5000","step":"blank id","ts":"2026-12-08 00:17:12.899"}
+{"note":"null","tag":"NEG-02","result":"4030","step":"Basic scheme","ts":"2026-12-08 00:17:12.925"}
+{"note":"null","tag":"NEG-04","result":"4030","step":"expired token","ts":"2026-12-08 00:17:12.952"}
+{"note":"null","tag":"NEG-06","result":"[4030]","step":"collapse","ts":"2026-12-08 00:17:13.014"}
+{"note":"plain=200","tag":"NEG-11","result":"hybrid=5000","step":"unregistered vs empty","ts":"2026-12-08 00:17:13.051"}
+{"note":"null","tag":"NEG-13","result":"4001","step":"query blank","ts":"2026-12-08 00:17:13.080"}
+{"note":"null","tag":"NEG-09","result":"4040","step":"absent draft","ts":"2026-12-08 00:17:13.110"}
+{"note":"noRole delta=1/ADMIN_REQUIRED","tag":"NEG-08","result":"noAuth delta=0","step":"two causes","ts":"2026-12-08 00:17:13.165"}
+{"note":"audit delta=0","tag":"NEG-01","result":"4030","step":"missing header","ts":"2026-12-08 00:17:13.189"}
+{"note":"null","tag":"NEG-05","result":"4030","step":"disabled token","ts":"2026-12-08 00:17:13.210"}
+{"note":"{\"query\":\"ZZZ不可能命中QQTMP9\",\"topK\":5,\"threshold\":0.0,\"vectorSpaceId\":\"local|local-hashing-embedding|local-v1|384\",\"filtere","tag":"NEG-14","result":"200","step":"empty ok","ts":"2026-12-08 00:17:13.229"}
+{"note":"null","tag":"NEG-07","result":"认证缺失、无效或已过期，请携带有效 Bearer 凭据重试","step":"no leak","ts":"2026-12-08 00:17:13.263"}
+{"note":"null","tag":"NEG-12","result":"4001","step":"chat blank","ts":"2026-12-08 00:17:13.291"}
+{"note":"null","tag":"NEG-03","result":"4030","step":"unknown token","ts":"2026-12-08 00:17:13.313"}
+{"note":"1 对外码 4030","tag":"NEG-15","result":"9 内部原因","step":"many-to-one","ts":"2026-12-08 00:17:13.352"}
+{"tag":"NEG-10","result":"5000","step":"blank id","ts":"2026-12-08 01:00:02.439","note":"NoResourceFoundException -> SYSTEM_ERROR"}
+{"tag":"NEG-02","result":"4030","step":"Basic scheme","ts":"2026-12-08 01:00:02.456","note":"null"}
+{"tag":"NEG-04","result":"4030","step":"expired token","ts":"2026-12-08 01:00:02.475","note":"null"}
+{"tag":"NEG-06","result":"[4030]","step":"collapse","ts":"2026-12-08 01:00:02.511","note":"null"}
+{"tag":"NEG-11","result":"hybrid=5000","step":"unregistered vs empty","ts":"2026-12-08 01:00:02.539","note":"plain=200"}
+{"tag":"NEG-13","result":"4001","step":"query blank","ts":"2026-12-08 01:00:02.560","note":"null"}
+{"tag":"NEG-09","result":"4040","step":"absent draft","ts":"2026-12-08 01:00:02.581","note":"null"}
+{"tag":"NEG-08","result":"noAuth delta=0","step":"two causes","ts":"2026-12-08 01:00:02.622","note":"noRole delta=1/ADMIN_REQUIRED"}
+{"tag":"NEG-01","result":"4030","step":"missing header","ts":"2026-12-08 01:00:02.640","note":"audit delta=0"}
+{"tag":"NEG-05","result":"4030","step":"disabled token","ts":"2026-12-08 01:00:02.658","note":"null"}
+{"tag":"NEG-14","result":"200","step":"empty ok","ts":"2026-12-08 01:00:02.672","note":"{\"query\":\"ZZZ不可能命中QQTMP9\",\"topK\":5,\"threshold\":0.0,\"vectorSpaceId\":\"local|local-hashing-embedding|local-v1|384\",\"filtere"}
+{"tag":"NEG-07","result":"认证缺失、无效或已过期，请携带有效 Bearer 凭据重试","step":"no leak","ts":"2026-12-08 01:00:02.701","note":"null"}
+{"tag":"NEG-12","result":"4001","step":"chat blank","ts":"2026-12-08 01:00:02.723","note":"null"}
+{"tag":"NEG-03","result":"4030","step":"unknown token","ts":"2026-12-08 01:00:02.739","note":"null"}
+{"tag":"NEG-15","result":"9 内部原因","step":"many-to-one","ts":"2026-12-08 01:00:02.770","note":"1 对外码 4030"}
+{"ts":"2026-12-08 01:07:15.458","note":"NoResourceFoundException -> SYSTEM_ERROR","tag":"NEG-10","result":"5000","step":"blank id"}
+{"ts":"2026-12-08 01:07:15.477","note":"null","tag":"NEG-02","result":"4030","step":"Basic scheme"}
+{"ts":"2026-12-08 01:07:15.503","note":"null","tag":"NEG-04","result":"4030","step":"expired token"}
+{"ts":"2026-12-08 01:07:15.542","note":"null","tag":"NEG-06","result":"[4030]","step":"collapse"}
+{"ts":"2026-12-08 01:07:15.573","note":"plain=200","tag":"NEG-11","result":"hybrid=5000","step":"unregistered vs empty"}
+{"ts":"2026-12-08 01:07:15.602","note":"null","tag":"NEG-13","result":"4001","step":"query blank"}
+{"ts":"2026-12-08 01:07:15.630","note":"null","tag":"NEG-09","result":"4040","step":"absent draft"}
+{"ts":"2026-12-08 01:07:15.673","note":"noRole delta=1/ADMIN_REQUIRED","tag":"NEG-08","result":"noAuth delta=0","step":"two causes"}
+{"ts":"2026-12-08 01:07:15.693","note":"audit delta=0","tag":"NEG-01","result":"4030","step":"missing header"}
+{"ts":"2026-12-08 01:07:15.711","note":"null","tag":"NEG-05","result":"4030","step":"disabled token"}
+{"ts":"2026-12-08 01:07:15.731","note":"{\"query\":\"ZZZ不可能命中QQTMP9\",\"topK\":5,\"threshold\":0.0,\"vectorSpaceId\":\"local|local-hashing-embedding|local-v1|384\",\"filtere","tag":"NEG-14","result":"200","step":"empty ok"}
+{"ts":"2026-12-08 01:07:15.760","note":"null","tag":"NEG-07","result":"认证缺失、无效或已过期，请携带有效 Bearer 凭据重试","step":"no leak"}
+{"ts":"2026-12-08 01:07:15.780","note":"null","tag":"NEG-12","result":"4001","step":"chat blank"}
+{"ts":"2026-12-08 01:07:15.798","note":"null","tag":"NEG-03","result":"4030","step":"unknown token"}
+{"ts":"2026-12-08 01:07:15.833","note":"1 对外码 4030","tag":"NEG-15","result":"9 内部原因","step":"many-to-one"}
+{"tag":"NEG-10","note":"NoResourceFoundException -> SYSTEM_ERROR","ts":"2026-12-08 01:08:44.481","step":"blank id","result":"5000"}
+{"tag":"NEG-02","note":"null","ts":"2026-12-08 01:08:44.506","step":"Basic scheme","result":"4030"}
+{"tag":"NEG-04","note":"null","ts":"2026-12-08 01:08:44.532","step":"expired token","result":"4030"}
+{"tag":"NEG-06","note":"null","ts":"2026-12-08 01:08:44.582","step":"collapse","result":"[4030]"}
+{"tag":"NEG-11","note":"plain=200","ts":"2026-12-08 01:08:44.787","step":"unregistered vs empty","result":"hybrid=5000"}
+{"tag":"NEG-13","note":"null","ts":"2026-12-08 01:08:44.817","step":"query blank","result":"4001"}
+{"tag":"NEG-09","note":"null","ts":"2026-12-08 01:08:44.848","step":"absent draft","result":"4040"}
+{"tag":"NEG-08","note":"noRole delta=1/ADMIN_REQUIRED","ts":"2026-12-08 01:08:44.900","step":"two causes","result":"noAuth delta=0"}
+{"tag":"NEG-01","note":"audit delta=0","ts":"2026-12-08 01:08:44.927","step":"missing header","result":"4030"}
+{"tag":"NEG-05","note":"null","ts":"2026-12-08 01:08:44.949","step":"disabled token","result":"4030"}
+{"tag":"NEG-14","note":"{\"query\":\"ZZZ不可能命中QQTMP9\",\"topK\":5,\"threshold\":0.0,\"vectorSpaceId\":\"local|local-hashing-embedding|local-v1|384\",\"filtere","ts":"2026-12-08 01:08:44.970","step":"empty ok","result":"200"}
+{"tag":"NEG-07","note":"null","ts":"2026-12-08 01:08:45.004","step":"no leak","result":"认证缺失、无效或已过期，请携带有效 Bearer 凭据重试"}
+{"tag":"NEG-12","note":"null","ts":"2026-12-08 01:08:45.033","step":"chat blank","result":"4001"}
+{"tag":"NEG-03","note":"null","ts":"2026-12-08 01:08:45.053","step":"unknown token","result":"4030"}
+{"tag":"NEG-15","note":"1 对外码 4030","ts":"2026-12-08 01:08:45.102","step":"many-to-one","result":"9 内部原因"}

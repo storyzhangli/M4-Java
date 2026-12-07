@@ -1,0 +1,37 @@
+# D54 端到端夹具 DML 留痕（A-32，L2 夹具面）
+
+# 语句唯一真源: docs/temp_docs/D54/auth/seed-fixtures.sql
+# 执行器: docs/temp_docs/D54/D54FixtureSeed.java（仅放行 SELECT/INSERT，其余语句直接抛 FORBIDDEN_STATEMENT）
+
+# ---- 首跑（写入夹具，JVM 输出经 UTF-8 复原，原始数字取自执行器回显） ----
+[seed] 解析到语句数 = 11
+[1] SELECT -> principals_before=0
+[2] SELECT -> drafts_before=0
+  [3] INSERT -> 影响行数=1  :: one_auth_principal admin
+  [4] INSERT -> 影响行数=1  :: one_auth_principal userValid
+  [5] INSERT -> 影响行数=1  :: one_auth_principal userExpired
+  [6] INSERT -> 影响行数=1  :: one_auth_principal userDisabled
+  [7] INSERT -> 影响行数=1  :: one_ticket_draft D54E2EDRAFT0001
+  [8] INSERT -> 影响行数=1  :: one_ticket_draft D54E2EDRAFT0002
+  [9] INSERT -> 影响行数=1  :: one_ticket_draft D54E2EDRAFT0003
+[10] SELECT -> principals_after=4
+[11] SELECT -> drafts_after=3
+[seed] 完成
+
+# ---- 复跑（同一份 .sql 原样再执行一次，验证库级唯一约束） ----
+
+[seed] 解析到语句数 = 11
+[1] SELECT -> principals_before=4
+[2] SELECT -> drafts_before=3
+  [3] FAIL 23000 :: Duplicate entry 'de6ae9d05f4a869e4eda9de12912ec6983516d7778d1261c8025459678f205af' for key 'one_auth_principal.PRIMARY'
+        语句: INSERT INTO one_auth_principal (token_sha256,user_id,tenant_id,dept_id,device_scopes,role,enabled,expires_at) VALUES ('de6ae9d05f4a869e4eda9de12912ec6983516d777
+Exception in thread "main" java.sql.SQLIntegrityConstraintViolationException: Duplicate entry 'de6ae9d05f4a869e4eda9de12912ec6983516d7778d1261c8025459678f205af' for key 'one_auth_principal.PRIMARY'
+	at com.mysql.cj.jdbc.exceptions.SQLError.createSQLException(SQLError.java:118)
+	at com.mysql.cj.jdbc.exceptions.SQLExceptionsMapping.translateException(SQLExceptionsMapping.java:122)
+	at com.mysql.cj.jdbc.StatementImpl.executeUpdateInternal(StatementImpl.java:1334)
+	at com.mysql.cj.jdbc.StatementImpl.executeLargeUpdate(StatementImpl.java:2084)
+	at com.mysql.cj.jdbc.StatementImpl.executeUpdate(StatementImpl.java:1245)
+	at D54FixtureSeed.main(D54FixtureSeed.java:60)
+
+
+# 结论: 夹具主体 4 行、草稿 3 行，重复执行被 one_auth_principal.PRIMARY 以 sqlState=23000 拒绝，未产生重复行。

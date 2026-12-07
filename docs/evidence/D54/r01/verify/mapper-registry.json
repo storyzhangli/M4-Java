@@ -1,0 +1,15 @@
+{
+  "generatedBy": "D54ResilienceContextSliceTest#exportMapperRegistryFromContainer",
+  "generation": "D54",
+  "face": "container-registration（非源码声明面）",
+  "mappedStatementCount": 259,
+  "ambiguityEntriesSkipped": 0,
+  "nonMappedStatementEntriesSkipped": 19,
+  "registeredNamespaceCount": 16,
+  "declaredMapperCount": 16,
+  "declarationFaceRule": "extends BaseMapper | @Mapper（非件名后缀）",
+  "nameOnlyMapperClasses": ["com.zl.d54.document.chunk.dto.ChunkViewMapper", "com.zl.d54.document.embedding.dto.EmbeddingViewMapper"],
+  "declaredButNotRegistered": [],
+  "registeredWithoutDeclaration": [],
+  "registeredNamespaces": ["com.zl.d54.document.mapper.DocumentChunkIndexMapper", "com.zl.d54.document.mapper.DocumentPageContentMapper", "com.zl.d54.document.mapper.DocumentVectorIndexMapper", "com.zl.d54.document.mapper.KnowledgeDocumentMapper", "com.zl.d54.document.sync.mapper.AdminAuditMapper", "com.zl.d54.document.sync.mapper.DocumentSyncMapper", "com.zl.d54.document.table.mapper.TableExtractMapper", "com.zl.d54.document.table.mapper.TableRowMapper", "com.zl.d54.history.mapper.ChatSessionMapper", "com.zl.d54.history.mapper.HistoryMessageMapper", "com.zl.d54.one.draft.mapper.OneTicketApprovalAuditMapper", "com.zl.d54.one.draft.mapper.OneTicketDraftMapper", "com.zl.d54.one.index.mapper.OneDocumentChunkIndexMapper", "com.zl.d54.one.index.mapper.OneDocumentVectorIndexMapper", "com.zl.d54.one.spare.mapper.OneSpareStockMapper", "com.zl.d54.prompt.mapper.PromptTemplateMapper"]
+}

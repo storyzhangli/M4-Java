@@ -1,0 +1,186 @@
+# D54 真库只读回读 transcript
+
+- 时间：2026-12-08 00:44:30
+- 连接：`jdbc:mysql://127.0.0.1:3306/ai_db`（`root`，口令取 `MYSQL_PASSWORD`，缺省回落 application.yml 冒号后默认值）
+- 执行器：`docs\temp_docs\D54\D54Sql.java`（只放行 SELECT/SHOW，非只读一律拒绝）
+- 驱动：`D:\SoftwareInstall\Apache\repository\com\mysql\mysql-connector-j\8.0.33\mysql-connector-j-8.0.33.jar`
+
+## Q01 主体表总数
+
+```text
+SQL: SELECT COUNT(*) AS n FROM one_auth_principal
+n
+     4
+     -> 行数 = 1
+```
+
+## Q02 本代夹具主体
+
+```text
+SQL: SELECT user_id, tenant_id, dept_id, role, enabled, expires_at, LEFT(token_sha256,16) AS tok16 FROM one_auth_principal WHERE user_id LIKE 'd54e2e%' ORDER BY user_id
+user_id | tenant_id | dept_id | role | enabled | expires_at | tok16
+     d54e2eAdmin | D54E2E | D54-DEPT-A | ADMIN | 1 | 2099-12-31 23:59:59 | de6ae9d05f4a869e
+     d54e2eDis | D54E2E | D54-DEPT-A | USER | 0 | 2099-12-31 23:59:59 | a674ae37ce7a39db
+     d54e2eExp | D54E2E | D54-DEPT-A | USER | 1 | 2020-01-01 00:00:00 | 3013a9fcea49be5c
+     d54e2eUser | D54E2E | D54-DEPT-A | USER | 1 | 2099-12-31 23:59:59 | bb16c4006e42b8b6
+     -> 行数 = 4
+```
+
+## Q03 草稿表总数
+
+```text
+SQL: SELECT COUNT(*) AS n FROM one_ticket_draft
+n
+     3
+     -> 行数 = 1
+```
+
+## Q04 本代夹具草稿态
+
+```text
+SQL: SELECT draft_id, user_id, draft_status, key_source, created_at, updated_at FROM one_ticket_draft WHERE draft_id LIKE 'D54E2E%' ORDER BY draft_id
+draft_id | user_id | draft_status | key_source | created_at | updated_at
+     D54E2EDRAFT0001 | d54e2eUser | APPROVED | FIXTURE | 2026-12-07 23:47:52.865 | 2026-12-07 23:52:58.235
+     D54E2EDRAFT0002 | d54e2eUser | REJECTED | FIXTURE | 2026-12-07 23:47:52.871 | 2026-12-07 23:52:58.364
+     D54E2EDRAFT0003 | d54e2eUser | APPROVED | FIXTURE | 2026-12-07 23:47:52.878 | 2026-12-07 23:52:58.396
+     -> 行数 = 3
+```
+
+## Q05 审计表总数
+
+```text
+SQL: SELECT COUNT(*) AS n FROM one_ticket_approval_audit
+n
+     15
+     -> 行数 = 1
+```
+
+## Q06 本代审计逐行
+
+```text
+SQL: SELECT id, audit_id, draft_id, action, from_status, to_status, result, reason_code, actor_user_id, actor_role, created_at FROM one_ticket_approval_audit WHERE draft_id LIKE 'D54E2E%' ORDER BY id
+id | audit_id | draft_id | action | from_status | to_status | result | reason_code | actor_user_id | actor_role | created_at
+     78 | AA-25be2f18b7474a608945022e134d0629 | D54E2EDRAFT0001 | APPROVE | ABSENT | ABSENT | DENIED | ADMIN_REQUIRED | d54e2eUser | USER | 2026-12-07 23:52:58.092
+     79 | AA-7ef17b35657a4bbcae8996a2be78b157 | D54E2EDRAFT0001 | APPROVE | PENDING_APPROVAL | APPROVED | ALLOWED | null | d54e2eAdmin | ADMIN | 2026-12-07 23:52:58.238
+     80 | AA-fd2464e8b14b484ba762a6d63dd26353 | D54E2EDRAFT0002 | APPROVE | ABSENT | ABSENT | DENIED | ADMIN_REQUIRED | d54e2eUser | USER | 2026-12-07 23:52:58.336
+     81 | AA-d7fcc13090fd48888108c45e07a88d22 | D54E2EDRAFT0002 | REJECT | PENDING_APPROVAL | REJECTED | ALLOWED | null | d54e2eAdmin | ADMIN | 2026-12-07 23:52:58.366
+     82 | AA-0dcc015885a24fd6889fabaa9f87faa9 | D54E2EDRAFT0003 | APPROVE | PENDING_APPROVAL | APPROVED | ALLOWED | null | d54e2eAdmin | ADMIN | 2026-12-07 23:52:58.398
+     83 | AA-6d27241d937945c8a6f78d3dfc1e82e3 | D54E2EDRAFT0003 | APPROVE | APPROVED | APPROVED | DENIED | ALREADY_DECIDED | d54e2eAdmin | ADMIN | 2026-12-07 23:52:58.434
+     84 | AA-3dcf4d8bed2b40deb590594ef133ce97 | D54E2EDRAFT0003 | REJECT | APPROVED | APPROVED | DENIED | ALREADY_DECIDED | d54e2eAdmin | ADMIN | 2026-12-07 23:52:58.470
+     85 | AA-7f80aaf7e47d4f63b187d00be9bf275b | D54E2EDRAFT0002 | REJECT | REJECTED | REJECTED | DENIED | ALREADY_DECIDED | d54e2eAdmin | ADMIN | 2026-12-07 23:52:58.498
+     86 | AA-b8958985670948e59e226e5916943455 | D54E2EDRAFT0002 | REJECT | REJECTED | REJECTED | DENIED | ALREADY_DECIDED | d54e2eAdmin | ADMIN | 2026-12-07 23:52:58.524
+     124 | AA-873da0ecb6914db2bb68f83e24139e12 | D54E2ENOPE-N09 | APPROVE | ABSENT | ABSENT | DENIED | DRAFT_NOT_FOUND | d54e2eAdmin | ADMIN | 2026-12-08 00:02:35.461
+     162 | AA-80b678d4b3fa4f8781934a538fb81bf0 | D54E2ENOPE-N09 | APPROVE | ABSENT | ABSENT | DENIED | DRAFT_NOT_FOUND | d54e2eAdmin | ADMIN | 2026-12-08 00:12:10.720
+     200 | AA-510bcf6aca584f22b5aa7004eb3980d0 | D54E2ENOPE-N09 | APPROVE | ABSENT | ABSENT | DENIED | DRAFT_NOT_FOUND | d54e2eAdmin | ADMIN | 2026-12-08 00:17:13.098
+     202 | AA-001de3897d91445db3c5b65b17ad3e3b | D54E2EDRAFT0001 | APPROVE | ABSENT | ABSENT | DENIED | CONTEXT_MISSING | ANONYMOUS | NONE | 2026-12-08 00:25:31.298
+     203 | AA-3d6ac9367fe94027b10eadec8bef1db7 | D54E2EDRAFT0001 | APPROVE | ABSENT | ABSENT | DENIED | CONTEXT_MISSING | ANONYMOUS | NONE | 2026-12-08 00:27:01.415
+     -> 行数 = 14
+```
+
+## Q07 审计结果分布
+
+```text
+SQL: SELECT result, COUNT(*) AS n FROM one_ticket_approval_audit WHERE draft_id LIKE 'D54E2E%' GROUP BY result
+result | n
+     DENIED | 11
+     ALLOWED | 3
+     -> 行数 = 2
+```
+
+## Q08 审计原因分布
+
+```text
+SQL: SELECT reason_code, COUNT(*) AS n FROM one_ticket_approval_audit WHERE draft_id LIKE 'D54E2E%' GROUP BY reason_code ORDER BY n DESC
+reason_code | n
+     ALREADY_DECIDED | 4
+     null | 3
+     DRAFT_NOT_FOUND | 3
+     ADMIN_REQUIRED | 2
+     CONTEXT_MISSING | 2
+     -> 行数 = 5
+```
+
+## Q09 one_ 族表清单
+
+```text
+SQL: SHOW TABLES LIKE 'one_%'
+Tables_in_ai_db (one_%)
+     one_auth_principal
+     one_document_chunk_index
+     one_document_vector_index
+     one_spare_stock
+     one_ticket_approval_audit
+     one_ticket_draft
+     -> 行数 = 6
+```
+
+## Q10 d54 族表清单
+
+```text
+SQL: SHOW TABLES LIKE 'd54%'
+Tables_in_ai_db (d54%)
+     -> 行数 = 0
+```
+
+## Q11 maintenance_ticket
+
+```text
+SQL: SHOW TABLES LIKE '%maintenance_ticket%'
+Tables_in_ai_db (%maintenance_ticket%)
+     -> 行数 = 0
+```
+
+## Q12 d43 审计计数
+
+```text
+SQL: SELECT COUNT(*) AS n, MIN(created_at) AS first_at, MAX(created_at) AS last_at FROM d43_admin_audit
+n | first_at | last_at
+     121 | 2026-11-26 17:41:38 | 2026-11-26 17:54:04
+     -> 行数 = 1
+```
+
+## Q13 d44 审计计数
+
+```text
+SQL: SELECT COUNT(*) AS n, MIN(created_at) AS first_at, MAX(created_at) AS last_at FROM d44_admin_audit
+n | first_at | last_at
+     78 | 2026-11-27 17:39:23 | 2026-11-27 17:45:17
+     -> 行数 = 1
+```
+
+## Q14 two_ticket_draft
+
+```text
+SQL: SELECT COUNT(*) AS n FROM two_ticket_draft
+n
+     0
+     -> 行数 = 1
+```
+
+## Q15 order_info
+
+```text
+SQL: SELECT COUNT(*) AS n FROM order_info
+n
+     4
+     -> 行数 = 1
+```
+
+## Q16 版本与库
+
+```text
+SQL: SELECT DATABASE() AS db, VERSION() AS ver, NOW() AS now_at
+db | ver | now_at
+     ai_db | 9.7.0-commercial | 2026-12-08 00:44:41
+     -> 行数 = 1
+```
+
+## Q17 审计 id 长度
+
+```text
+SQL: SELECT MIN(CHAR_LENGTH(audit_id)) AS min_len, MAX(CHAR_LENGTH(audit_id)) AS max_len, COUNT(DISTINCT CHAR_LENGTH(audit_id)) AS kinds FROM one_ticket_approval_audit WHERE draft_id LIKE 'D54E2E%'
+min_len | max_len | kinds
+     35 | 35 | 1
+     -> 行数 = 1
+```
+

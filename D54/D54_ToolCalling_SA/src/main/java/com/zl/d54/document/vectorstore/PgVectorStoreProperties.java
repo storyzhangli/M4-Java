@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * pgvector 连接与向量表配置（命名空间 {@code app.pgvector}）。
  *
  * <p>该数据源独立于 MySQL 主业务数据源，仅服务于向量存储；密码通过环境变量
- * {@code PGVECTOR_DB_PASSWORD} 注入，禁止把真实密钥硬编码进源码。</p>
+ * {@code PG_VECTOR_PASSWORD} 注入，禁止把真实密钥硬编码进源码。</p>
  */
 @Data
 @ConfigurationProperties(prefix = "app.pgvector")

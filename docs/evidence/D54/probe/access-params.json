@@ -1,0 +1,43 @@
+{
+  "_comment": "D54 端到端取证参数冻结件：运行时取值口径 + 实测事实。不落盘任何口令明文。",
+  "generatedAt": "2026-12-07 23:47:38",
+  "dataSource": {
+    "url": "jdbc:mysql://127.0.0.1:3306/ai_db",
+    "urlSource": "application.yml:17 占位符冒号后默认值（环境变量已设则优先）",
+    "user": "root",
+    "passwordSource": "application.yml:18 占位符默认值；本件只记取值口径，不记口令",
+    "serverVersion": "9.7.0-commercial",
+    "jdbcDriverJar": "mysql-connector-j-8.0.33.jar",
+    "jdbcDriverClass": "com.mysql.cj.jdbc.Driver"
+  },
+  "http": {
+    "baseUrl": "http://127.0.0.1:8080",
+    "routePrefix": "/api/v1",
+    "endpointCountMethodLevel": 59,
+    "endpointCountWithClassLevel": 80,
+    "controllerFileCount": 21,
+    "controllerLikeFileCount": 22,
+    "controllerLikeFileNote": "第 22 件为 ControllerAccessLogAspect.java（AOP 切面，不承载端点）",
+    "authHeader": "Authorization",
+    "bearerPrefix": "Bearer "
+  },
+  "accessPropertiesDefaults": {
+    "enabled": false,
+    "wildcardSentinel": "*",
+    "publicPaths": ["/error"],
+    "denyCode": 4030,
+    "source": "AccessProperties.java:20-43"
+  },
+  "modelModes": {
+    "allowed": ["mock","deepseek"],
+    "mockIsDefault": true,
+    "mockSelectsTools": false,
+    "consequence": "E1 工具链末环需 app.ai.mode=deepseek 真模型（A-35）；mock 态 E1 记 NOT RUN",
+    "source": "MockAiChatService.java:22,32-33,191-198; RemoteAiChatService.java:42,53-54; AiConfigurationValidator.java:41"
+  },
+  "tables": {
+    "one_auth_principal": {"columns":9,"hasIdColumn":false,"primaryKey":"token_sha256","expiresAtNullable":false,"enabledDefault":0,"indexes":["PRIMARY(token_sha256)","idx_user_tenant(user_id,tenant_id)"],"rowsBeforeFixture":0},
+    "one_ticket_draft": {"columns":14,"primaryKey":"id","autoIncrement":"id","draftStatusDefault":"PENDING_APPROVAL","indexes":["PRIMARY(id)","uk_draft_id(draft_id)","uk_draft_key(draft_key)","idx_user_status_created(user_id,draft_status,created_at)"],"rowsBeforeFixture":0},
+    "one_ticket_approval_audit": {"columns":14,"primaryKey":"id","autoIncrement":"id","indexes":["PRIMARY(id)","uk_approval_audit_id(audit_id)","idx_draft_action(draft_id,action)","idx_actor_created(actor_user_id,created_at)"],"rowsBeforeFixture":0}
+  }
+}

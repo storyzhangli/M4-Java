@@ -1,0 +1,68 @@
+# D54 PostgreSQL 真连探针留痕（只读）
+
+# 执行时间: 2026-12-07 23:49:58
+# 探针: docs/temp_docs/D54/D54PgProbe2.java
+# 口令: 环境变量 PG_VECTOR_PASSWORD（长度 13，本件不回显明文）
+# 口径变更: D53 代记录为 BLOCKED（凭据未注入）；本代复测口令已注入且连接成功，故 PG 面改判可达
+
+
+[pg] url=jdbc:postgresql://192.168.200.153:5432/spring_ai  user=postgres  passwordLength=13
+[pg] CONNECT = OK
+  server = 18.7 (Debian 18.7-1.pgdg12+2)
+  已装扩展:
+      hstore = 1.8
+      plpgsql = 1.0
+      uuid-ossp = 1.1
+      vector = 0.8.7
+  pgvector 已安装 = true
+  用户表清单:
+      d30_lab.chunk_bench
+      d30_lab.chunk_demo
+      d31_life.rag_chunk
+      d31_life.rag_document
+      d39_sec.rag_chunk_sec
+      public.d30_pgvector_test
+      public.d30_vector_smoke_test
+      public.d30_vector_store
+      public.d30_vector_test
+      public.d31_it_vector_store
+      public.d31_pgvector_test
+      public.d31_vector_store
+      public.d32_it_vector_store
+      public.d32_vector_store
+      public.d33_vector_store
+      public.d34_vector_store
+      public.d35_vector_store
+      public.d36_exp_g0
+      public.d36_exp_g1
+      public.d36_exp_g2
+      public.d36_vector_store
+      public.d37_vector_store
+      public.d38_vector_store
+      public.d39_vector_store
+      public.d40_vector_store
+      public.d41_vector_store
+      public.d42_vector_store
+      public.d43_vector_store
+      public.d44_vector_store
+      public.d45_vector_store
+      public.d46_vector_store
+      public.d47_vector_store
+      public.d48_vector_store
+      public.d49_vector_store
+      public.d50_vector_store
+      public.d51_vector_store
+      public.d52_vector_store
+      public.d53_vector_store
+      public.d54_vector_store
+      public.one_d38_vector_store
+      public.one_d43_vector_store
+      public.one_d44_vector_store
+      public.two_vector_store
+      public.vector_store
+  目标向量表 d54_vector_store :
+      exists=true  rows=0
+      列 id : uuid
+      列 content : text
+      列 metadata : json
+      列 embedding : vector

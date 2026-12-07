@@ -1,0 +1,131 @@
+# D54 MySQL 真连探针留痕（只读）
+
+# 执行时间: 2026-12-07 23:49:58
+# 探针: docs/temp_docs/D54/D54DbProbe2.java（同目录 D54DbProbe.java 为任务书编制期件）
+# 凭据口径: 唯一取自 application.yml 冒号后默认值（L17/L18），未查找 application-local.yml
+# 结果: CONNECT=OK，MySQL 9.7.0-commercial / ai_db
+
+
+[0] server=9.7.0-commercial  db=ai_db  now=2026-12-07T23:49:33.384126700
+
+[1] one_auth_principal 逐列（夹具 DML 前提）
+    one_auth_principal 列数=9
+        token_sha256:char(64)/NOTNULL=-
+        user_id:varchar(64)/NOTNULL=-
+        tenant_id:varchar(64)/NOTNULL=-
+        dept_id:varchar(64)/NOTNULL=-
+        device_scopes:text(65535)/NOTNULL=-
+        role:varchar(16)/NOTNULL=-
+        enabled:tinyint/NOTNULL=0
+        expires_at:datetime/NOTNULL=-
+        created_at:datetime/NOTNULL=CURRENT_TIMESTAMP
+    one_auth_principal 索引数=2
+        idx_user_tenant -> user_id+tenant_id
+        PRIMARY[UNIQUE] -> token_sha256
+    one_auth_principal COUNT(*) = 4
+
+[2] one_ticket_draft 逐列 + 唯一键（H58 前提）
+    one_ticket_draft 列数=14
+        id:bigint/NOTNULL=-
+        draft_id:varchar(64)/NOTNULL=-
+        draft_key:varchar(128)/NOTNULL=-
+        user_id:varchar(64)/NOTNULL=-
+        session_id:varchar(64)/NOTNULL=-
+        fault_code:varchar(128)/NOTNULL=-
+        window_bucket:bigint/NOTNULL=-
+        device_model:varchar(128)/NOTNULL=-
+        symptom_summary:varchar(1000)/NOTNULL=-
+        ticket_category:varchar(32)/NOTNULL=-
+        draft_status:varchar(32)/NOTNULL=PENDING_APPROVAL
+        key_source:varchar(16)/NOTNULL=-
+        created_at:datetime/NOTNULL=CURRENT_TIMESTAMP(3)
+        updated_at:datetime/NOTNULL=CURRENT_TIMESTAMP(3)
+    one_ticket_draft 索引数=4
+        idx_user_status_created -> user_id+draft_status+created_at
+        PRIMARY[UNIQUE] -> id
+        uk_draft_id[UNIQUE] -> draft_id
+        uk_draft_key[UNIQUE] -> draft_key
+    one_ticket_draft COUNT(*) = 3
+
+[3] one_ticket_approval_audit 逐列 + 索引（KP62 前提）
+    one_ticket_approval_audit 列数=14
+        id:bigint/NOTNULL=-
+        audit_id:varchar(64)/NOTNULL=-
+        draft_id:varchar(64)/NOTNULL=-
+        draft_key:varchar(128)/NOTNULL=-
+        action:varchar(16)/NOTNULL=-
+        from_status:varchar(32)/NOTNULL=-
+        to_status:varchar(32)/NOTNULL=-
+        result:varchar(16)/NOTNULL=-
+        reason_code:varchar(64)/NOTNULL=-
+        actor_user_id:varchar(64)/NOTNULL=-
+        actor_role:varchar(16)/NOTNULL=-
+        tenant_id:varchar(64)/NOTNULL=-
+        request_id:varchar(64)/NOTNULL=-
+        created_at:datetime/NOTNULL=CURRENT_TIMESTAMP(3)
+    one_ticket_approval_audit 索引数=4
+        idx_actor_created -> actor_user_id+created_at
+        idx_draft_action -> draft_id+action
+        PRIMARY[UNIQUE] -> id
+        uk_approval_audit_id[UNIQUE] -> audit_id
+    one_ticket_approval_audit COUNT(*) = 0
+
+[4] KP65 d43_admin_audit 增长归因取证
+    d43_admin_audit 列数=11
+        id:bigint/NOTNULL=-
+        actor_user_id:varchar(64)/NOTNULL=-
+        tenant_id:varchar(64)/NOTNULL=-
+        role:varchar(16)/NOTNULL=-
+        action:varchar(64)/NOTNULL=-
+        target_document_id:varchar(64)/NOTNULL=
+        version:varchar(32)/NOTNULL=
+        result:varchar(16)/NOTNULL=-
+        reason_code:varchar(64)/NOTNULL=
+        request_id:varchar(64)/NOTNULL=
+        created_at:datetime/NOTNULL=-
+    d43_admin_audit COUNT(*) = 121
+    d43_admin_audit 最近 6 行（按 id 降序）:
+        id=462  actor_user_id=adminT1  tenant_id=T1  role=ADMIN  action=documents.import  target_document_id=D43-A2-LONG-175403  version=0  result=ALLOWED  reason_code=  request_id=55969f2c0b5f4c3c85f18d6a45251867  created_at=2026-11-26 17:54:04  
+        id=461  actor_user_id=adminT1  tenant_id=T1  role=ADMIN  action=documents.register  target_document_id=D43-A2-LONG-175403  version=0  result=ALLOWED  reason_code=  request_id=fc74633f744548dc952d1119d40bfc0b  created_at=2026-11-26 17:54:04  
+        id=460  actor_user_id=adminT1  tenant_id=T1  role=ADMIN  action=documents.import  target_document_id=D43-A2-WS-175403  version=0  result=ALLOWED  reason_code=  request_id=c1a243fe80c243bfaa797225b60bed10  created_at=2026-11-26 17:54:04  
+        id=459  actor_user_id=adminT1  tenant_id=T1  role=ADMIN  action=documents.register  target_document_id=D43-A2-WS-175403  version=0  result=ALLOWED  reason_code=  request_id=069fdff9530d4d318dbea21c018026ba  created_at=2026-11-26 17:54:04  
+        id=458  actor_user_id=adminT1  tenant_id=T1  role=ADMIN  action=documents.import  target_document_id=D43-A2-SHORT-175403  version=0  result=ALLOWED  reason_code=  request_id=4739f89c581848a6a3a387e7c126bbfe  created_at=2026-11-26 17:54:04  
+        id=457  actor_user_id=adminT1  tenant_id=T1  role=ADMIN  action=documents.register  target_document_id=D43-A2-SHORT-175403  version=0  result=ALLOWED  reason_code=  request_id=d0901266c21b4916bcb32e88abb3427e  created_at=2026-11-26 17:54:04  
+    d43_admin_audit created_at 区间: 2026-11-26 17:41:38  ~  2026-11-26 17:54:04
+
+[5] 对照代 d44_admin_audit / d43_document_sync / d41_document_sync
+    d44_admin_audit COUNT(*) = 78
+    d44_admin_audit created_at 区间: 2026-11-27 17:39:23  ~  2026-11-27 17:45:17
+    d44_admin_audit 最近 2 行（按 id 降序）:
+        id=233  actor_user_id=adminT1  tenant_id=T1  role=ADMIN  action=sync.status  target_document_id=  version=0  result=ALLOWED  reason_code=  request_id=598238da77194647a1f6ad44c3e04426  created_at=2026-11-27 17:45:17  
+        id=232  actor_user_id=userA  tenant_id=T1  role=USER  action=sync.status  target_document_id=  version=0  result=DENIED  reason_code=ADMIN_REQUIRED  request_id=17a72c96f2214f758a316adf0ed1e3a4  created_at=2026-11-27 17:44:44  
+    d43_document_sync COUNT(*) = 3
+    d43_document_sync created_at 区间: 2026-11-26 18:04:57  ~  2026-11-26 18:04:57
+    d43_document_sync 最近 2 行（按 id 降序）:
+        id=61  document_id=DOC-WORKORDER-SPEC-003  operation=DELETE  version=0  sync_status=SYNCED  reason_code=  attempt_count=0  next_retry_at=null  payload_hash=02ca01f0001cb0488e0a9f27edf7e8d2417df14d192ca9b3736e59bafd33…  created_at=2026-11-26 18:04:57  updated_at=2026-11-26 18:04:58  
+        id=59  document_id=DOC-SERVO-TROUBLE-002  operation=DELETE  version=0  sync_status=SYNCED  reason_code=  attempt_count=0  next_retry_at=null  payload_hash=6430fc233e908ba69db6550073acca9ee4aa6062828e069272eb79c595a7…  created_at=2026-11-26 18:04:57  updated_at=2026-11-26 18:04:57  
+    d41_document_sync COUNT(*) = 18
+    d41_document_sync created_at 区间: 2026-11-24 14:28:28  ~  2026-11-25 23:20:29
+    d41_document_sync 最近 2 行（按 id 降序）:
+        id=46  document_id=D41-R03RE-MANUAL  operation=DELETE  version=0  sync_status=SYNCED  reason_code=  attempt_count=0  next_retry_at=null  payload_hash=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852…  created_at=2026-11-25 23:20:29  updated_at=2026-11-25 23:20:29  
+        id=44  document_id=D41-R03RE-010  operation=DELETE  version=0  sync_status=SYNCED  reason_code=  attempt_count=0  next_retry_at=null  payload_hash=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852…  created_at=2026-11-25 23:20:29  updated_at=2026-11-25 23:20:29  
+
+[6] information_schema 表创建时间（近 12 张，判本轮是否有建表动作）
+    two_ticket_approval  created=2026-12-05 20:55:58  estRows=0
+    one_ticket_draft  created=2026-12-05 18:52:23  estRows=0
+    one_ticket_approval_audit  created=2026-12-05 18:52:22  estRows=0
+    two_ticket_draft  created=2026-12-04 11:24:53  estRows=0
+    one_auth_principal  created=2026-12-02 16:22:58  estRows=0
+    one_spare_stock  created=2026-12-02 16:22:58  estRows=0
+    two_spare_part_stock  created=2026-12-02 14:53:43  estRows=0
+    d44_document_sync  created=2026-11-27 18:14:06  estRows=3
+    d44_admin_audit  created=2026-11-27 18:14:06  estRows=78
+    d44_table_row  created=2026-11-27 17:09:50  estRows=0
+    d44_table_extract  created=2026-11-27 17:09:50  estRows=0
+    d44_auth_principal  created=2026-11-27 17:09:50  estRows=5
+
+[7] 跨线禁表与 one_spare_stock 复核
+    two_ticket_draft exists=true rows=0
+    order_info exists=true rows=4
+    maintenance_ticket exists=false rows=N/A(42S02)
+    one_spare_stock exists=true rows=0
